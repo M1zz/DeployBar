@@ -134,6 +134,7 @@ SCHEME=Rereminder
 # 3840×2160(시뮬레이터 캡처 그대로) 이면 된다. 명령줄에서 한 플랫폼만 보려면 --platform visionos.
 # 플랫폼마다 스킴 · 검사가 따로면(아이폰 앱 + 맥 앱 타깃) 그 바퀴에서만 쓰는 값을 `키_플랫폼` 으로 적는다:
 #   SCHEME_MACOS=WeekBlocks · PREDEPLOY_SCRIPT_MACOS=macOS/scripts/predeploy.sh
+#   스토어 글(설명 · 키워드)도 플랫폼마다 다르면 STORE_META_MACOS=Mac/APPSTORE.md — 그 바퀴에서만 그 파일이 먼저다.
 # 어느 키든 된다(VERSION_XCCONFIG_MACOS 도). 없으면 공통 키를 쓴다.
 PLATFORM=ios
 
