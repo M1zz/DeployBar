@@ -93,7 +93,7 @@ enum A11y {
     // ── 읽기 ────────────────────────────────────────────────────────────
     /// nil = APPSTORE.md 가 없거나 `## 손쉬운 사용` 절이 없다 → 스토어를 건드리지 않는다.
     static func read(_ dir: String) -> Parsed? {
-        for name in StoreMeta.candidates {
+        for name in StoreMeta.candidates(in: dir) {
             let path = (dir as NSString).appendingPathComponent(name)
             guard let body = try? String(contentsOfFile: path, encoding: .utf8),
                   var parsed = parse(body, file: name) else { continue }

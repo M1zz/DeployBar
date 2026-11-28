@@ -60,6 +60,14 @@ enum StoreMeta {
 
     static let candidates = ["APPSTORE.md", "docs/APPSTORE.md", "STORE.md", "docs/STORE.md"]
 
+    /// 플랫폼마다 스토어 글이 다른 앱(아이폰 키보드 앱 + 맥 메뉴 막대 앱)은 deploy.env 에
+    /// `STORE_META_MACOS=Mac/APPSTORE.md` 처럼 적는다 — 그 플랫폼 바퀴에서만 그 파일이 먼저다.
+    static func candidates(in dir: String) -> [String] {
+        guard let p = AppRepo.runPlatform.get(dir) else { return candidates }
+        let env = Config.loadEnv(URL(fileURLWithPath: dir).appendingPathComponent("deploy.env"))
+        return [env["STORE_META_" + p.envName.uppercased()]].compactMap { $0 } + candidates
+    }
+
     /// 스토어 언어 하나(`es-MX`)에 쓸 레포 글. 고르는 순서:
     ///   1. 지역까지 같은 글 (`pt-PT` 절 → pt-PT 페이지, `es` 는 ASC 기본값 es-ES 와 같다고 본다)
     ///   2. 지역 없는 글 — 같은 언어의 남은 페이지 **모두에** (`es` 절 → es-ES·es-MX)
@@ -78,7 +86,7 @@ enum StoreMeta {
     /// - locales: 이 앱이 쓰는 로케일. 절 제목이 언어 이름일 때 여기 대고 맞춘다.
     ///   비어 있어도 `## ko` 처럼 코드로 적힌 절은 읽는다 (첫 출시 앱은 목록을 모른다).
     static func read(_ dir: String, locales: [String] = []) -> Found? {
-        for name in candidates {
+        for name in candidates(in: dir) {
             let path = (dir as NSString).appendingPathComponent(name)
             guard let body = try? String(contentsOfFile: path, encoding: .utf8) else { continue }
             let parsed = parse(body, locales: locales)
@@ -90,7 +98,7 @@ enum StoreMeta {
     }
 
     static func path(in dir: String) -> String? {
-        candidates.map { (dir as NSString).appendingPathComponent($0) }
+        candidates(in: dir).map { (dir as NSString).appendingPathComponent($0) }
             .first { FileManager.default.fileExists(atPath: $0) }
     }
 
