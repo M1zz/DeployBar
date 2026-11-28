@@ -36,10 +36,9 @@ enum RemoteCLI {
         var req = ["kind": "deploy", "app": name, "lane": a.contains("--check") ? "check" : "appstore"]
         // --platform: PLATFORM 이 둘 이상인 앱에서 그 플랫폼 하나만 돌린다(심사 판정도 그 플랫폼 것만 본다)
         if let p = value("--platform") { req["platform"] = p }
-        if let b = value("--bump") {
-            guard ["patch", "minor", "major"].contains(b) else { print("--bump 은 patch · minor · major 중 하나"); exit(1) }
-            req["bump"] = b
-        }
+        // 번호는 연도.주.회차로 저절로 정해진다 — --bump 는 '안 나간 번호를 두고 새 번호로' 하나뿐.
+        // 옛 습관(--bump patch)도 같은 뜻으로 받는다.
+        if a.contains("--bump") { req["bump"] = "next" }
         // 받기 전에 그 앱만 다시 조회하므로(xcodebuild·ASC) 넉넉히 기다린다
         guard let first = ask(req, until: ["accepted", "rejected"], timeout: 180, keepListening: true) else {
             print("❌ 응답 없음 — DeployBar 가 바쁘거나 이 기능이 없는 옛 빌드일 수 있습니다"); exit(1)

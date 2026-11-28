@@ -552,14 +552,14 @@ struct AppCard: View {
             } else if isDone {
                 // 이미 올라간 앱을 '잠김' 이라 부르지 않는다 — 할 일이 없는 것뿐이다
                 Button {
-                    Task { await store.bumpVersion(app, .patch) }
+                    Task { await store.bumpVersion(app) }
                 } label: {
                     Text("버전 올리기").font(.caption)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.regular)
                 .disabled(store.job?.running == true)
-                .help("v\(cur) → v\(Deployer.bumpVersion(cur, .patch)) 로 올려 다시 배포할 수 있게 합니다")
+                .help("v\(cur) → v\(Deployer.nextVersion(after: cur)) 로 새 번호를 열어 다시 배포할 수 있게 합니다")
             } else if !canDeploy {
                 // 못 누르는 버튼은 이유를 말하지 않는다 — '왜 잠겼는지' 를 여는 버튼으로 바꾼다
                 Button {
@@ -584,18 +584,8 @@ struct AppCard: View {
                     .help(deployHelp)
 
                     Menu {
-                        Button("빌드만 올리기  ·  v\(cur) 유지") {
-                            openLog(); store.startDeploy(app, lane: .appstore, versionBump: nil)
-                        }
-                        Divider()
-                        Button("패치 올려 배포  →  v\(Deployer.bumpVersion(cur, .patch))") {
-                            openLog(); store.startDeploy(app, lane: .appstore, versionBump: .patch)
-                        }
-                        Button("마이너 올려 배포  →  v\(Deployer.bumpVersion(cur, .minor))") {
-                            openLog(); store.startDeploy(app, lane: .appstore, versionBump: .minor)
-                        }
-                        Button("메이저 올려 배포  →  v\(Deployer.bumpVersion(cur, .major))") {
-                            openLog(); store.startDeploy(app, lane: .appstore, versionBump: .major)
+                        Button("새 번호로 배포  →  v\(Deployer.nextVersion(after: cur))") {
+                            openLog(); store.startDeploy(app, lane: .appstore, versionBump: .next)
                         }
                         if status.shots != nil {
                             Divider()
@@ -677,11 +667,7 @@ struct AppCard: View {
                 Divider()
             }
             if let app = store.app(named: status.path), let cur = status.localVersion {
-                Menu("버전 올리기 (현재 v\(cur))") {
-                    Button("패치 +0.0.1  →  \(Deployer.bumpVersion(cur, .patch))") { Task { await store.bumpVersion(app, .patch) } }
-                    Button("마이너 +0.1.0  →  \(Deployer.bumpVersion(cur, .minor))") { Task { await store.bumpVersion(app, .minor) } }
-                    Button("메이저 +1.0.0  →  \(Deployer.bumpVersion(cur, .major))") { Task { await store.bumpVersion(app, .major) } }
-                }
+                Button("새 번호 열기  ·  v\(cur) → v\(Deployer.nextVersion(after: cur))") { Task { await store.bumpVersion(app) } }
                 .disabled(store.job?.running == true)
                 Divider()
             }

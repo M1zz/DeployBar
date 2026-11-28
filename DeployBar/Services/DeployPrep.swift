@@ -163,7 +163,7 @@ enum DeployPrep {
         // 4) 릴리즈노트 — 배포가 쓸 번호의 절에, 모든 언어
         let store: (version: String, released: Bool)
         if let known { store = (known.version, known.released) }
-        else { store = await storeState(bundleId: info?.bundleId, platform: info?.platform ?? .iOS, local: info?.marketingVersion ?? "?") }
+        else { store = await storeState(bundleId: info?.bundleId, platform: info?.platform ?? .iOS, local: info?.marketingVersion ?? "?", dir: app.path) }
         a.version = store.version
         let notes = RepoNotes.read(app.path, version: a.version, locales: a.locales)?.texts ?? [:]
         let noNotes = a.locales.filter { l in !notes.keys.contains { Locales.sameLanguage($0, l) } }
@@ -314,20 +314,20 @@ enum DeployPrep {
 
     /// 배포가 쓸 번호(배포와 같은 규칙)와 이미 출시된 적이 있는지. 못 물어보면 로컬 번호 · 출시됨으로 둔다
     /// (출시 여부를 모를 때 연령 등급을 묻지 않는다 — 없는 일을 만들지 않는다).
-    private static func storeState(bundleId: String?, platform: Platform, local: String) async -> (version: String, released: Bool) {
+    private static func storeState(bundleId: String?, platform: Platform, local: String, dir: String) async -> (version: String, released: Bool) {
         guard let bundleId, let appId = try? await ASCClient.appId(bundleId: bundleId),
               let vers = try? await ASCClient.appStoreVersions(appId: appId, platform: platform) else { return (local, true) }
-        let k = known(versions: vers, local: local)
+        let k = known(versions: vers, local: local, dir: dir)
         return (k.version, k.released)
     }
 
     /// 버전 목록을 이미 받아 둔 쪽(새로고침)이 같은 규칙으로 번호를 정하게 한다.
-    static func known(versions vers: [ASCClient.Version], local: String) -> Known {
+    static func known(versions vers: [ASCClient.Version], local: String, dir: String) -> Known {
         let editable = vers.first { ReleaseNotes.editableStates.contains($0.state) }?.versionString
         let closed = vers.filter { !ReleaseNotes.editableStates.contains($0.state) }
             .map(\.versionString).max { Status.cmpVer($0, $1) < 0 }
         let released = vers.contains { $0.state == "READY_FOR_SALE" || $0.state == "REPLACED_WITH_NEW_VERSION" }
-        return Known(version: Deployer.planVersion(local: local, bump: nil, editable: editable, closed: closed).version, released: released)
+        return Known(version: Deployer.planVersion(local: local, bump: nil, editable: editable, notes: RepoNotes.topVersion(dir), closed: closed).version, released: released)
     }
 
     private static func reachable(_ url: String) async -> Bool {

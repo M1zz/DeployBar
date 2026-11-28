@@ -46,7 +46,7 @@ enum Status {
         do {
             if let id = try await ASCClient.appId(bundleId: info.bundleId) {
                 let vers = try await ASCClient.appStoreVersions(appId: id, platform: info.platform)
-                known = DeployPrep.known(versions: vers, local: info.marketingVersion)
+                known = DeployPrep.known(versions: vers, local: info.marketingVersion, dir: app.path)
                 let ready = vers.first { $0.state == "READY_FOR_SALE" }
                 st.liveVersion = (ready ?? vers.first)?.versionString
                 st.liveState = (ready ?? vers.first)?.state

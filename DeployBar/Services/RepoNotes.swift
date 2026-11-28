@@ -47,6 +47,19 @@ enum RepoNotes {
         return nil
     }
 
+    /// 맨 위 `## ` 절의 버전 번호 — 아직 안 나간 번호를 미리 써 둔 것일 수 있다(배포가 그 번호를 쓴다).
+    static func topVersion(_ dir: String) -> String? {
+        for name in candidates {
+            let path = (dir as NSString).appendingPathComponent(name)
+            guard let body = try? String(contentsOfFile: path, encoding: .utf8) else { continue }
+            guard let line = body.components(separatedBy: "\n").first(where: { $0.hasPrefix("## ") }),
+                  let r = line.range(of: #"(?<![0-9.])[0-9]+(\.[0-9]+){1,2}(?![0-9.])"#, options: .regularExpression)
+            else { return nil }
+            return String(line[r])
+        }
+        return nil
+    }
+
     // ── "## 1.0.9" 절 잘라내기 ────────────────────────────────────────
     // 버전 앞뒤로 숫자·점이 붙지 않아야 한다 — 그러지 않으면 1.0.1 이 1.0.10 에 걸린다.
     private static func versionBlock(_ body: String, version: String) -> [String]? {

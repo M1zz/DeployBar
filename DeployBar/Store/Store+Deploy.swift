@@ -224,7 +224,7 @@ extension Store {
     }
 
     // 개별 배포 (원 버튼: 빌드→업로드→언어별 릴리즈노트까지 자동)
-    // versionBump nil = 빌드만 올리기, .patch/.minor/.major = 버전 올려 배포
+    // versionBump nil = 안 나간 번호가 있으면 그대로, .next = 새 번호(연도.주.회차)로 배포
     /// onFinish: 끝나고 판정이 정해진 뒤 한 번 (명령줄 배포가 결과를 돌려받는 자리 — Store+Remote)
     func startDeploy(_ app: ManagedApp, lane: Deployer.Lane, versionBump: Deployer.VersionBump? = nil,
                      only: Platform? = nil, onFinish: ((Job) -> Void)? = nil) {

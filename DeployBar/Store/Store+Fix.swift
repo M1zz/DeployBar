@@ -9,7 +9,7 @@ extension Store {
         case .configure:
             Task { await autoConfigure(app) }
         case .bumpPatch:
-            Task { await bumpVersion(app, .patch) }
+            Task { await bumpVersion(app) }
         case .ignoreNoise:
             Task { await ignoreXcodeNoise(app) }
         case .openNotes:

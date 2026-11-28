@@ -11,7 +11,7 @@ import Foundation
 // 목록이 늘 같은 순서로 다 있어야 "6/8 준비됨" 처럼 진행도로 읽힌다.
 enum Fix: String, Codable {
     case configure   // deploy.env / predeploy.sh 자동 생성·정정
-    case bumpPatch   // 마케팅 버전 +0.0.1
+    case bumpPatch   // 새 번호 열기 (연도.주.회차)
     case openNotes   // 릴리즈노트 창 열기
     case reveal      // Finder 에서 앱 폴더 열기 (커밋하러 갈 때)
     case ignoreNoise // Xcode 가 만든 파일을 .gitignore 에 넣고 추적 해제 후 커밋

@@ -56,7 +56,7 @@ enum CLI {
                                  모든 언어로 AI 가 써서 APPSTORE.md · RELEASE_NOTES.md 에 채우고 커밋한다
       --ready                    지금 배포할 수 있는 앱 · 심사 중 · 막힌 앱 (떠 있는 DeployBar 에 묻는다)
       --ready --pull             모든 앱의 원격을 먼저 받아 온 뒤(갈라졌으면 합침) 같은 목록
-      --deploy <앱> [--bump patch|minor|major] [--check] [--no-wait] [--quiet] [--timeout <분>]
+      --deploy <앱> [--bump] [--check] [--no-wait] [--quiet] [--timeout <분>]
                                  배포 버튼과 똑같이 배포 — 떠 있는 DeployBar 가 돌리고 결과를 돌려준다
                                  (끝 코드 0 성공 · 2 미완 · 1 실패 · 3 거절). 폰의 Claude Code 에서 부르는 용도
       --platform <ios|macos|visionos>
@@ -229,26 +229,30 @@ enum CLI {
     }
     // 버전 규칙 검증: DeployBar --selftest-version
     //
-    // 지키려는 것 둘: 스토어에 만들어 둔 버전이 있으면 **그 번호로** 올라가야 하고
-    // (그래야 빌드가 거기 붙는다), 이미 나간 번호로는 절대 올리지 않는다 (애플이 거부한다).
+    // 지키려는 것 셋: 번호는 연도.주.회차이고, 아직 안 나간 번호(스토어 준비 · 레포 · 릴리즈노트)가 있으면
+    // **그 번호로** 올라가야 하고(그래야 빌드와 글이 거기 붙는다), 이미 나간 번호로는 절대 올리지 않는다.
     if CommandLine.arguments.contains("--selftest-version") {
-        typealias B = Deployer.VersionBump
-        let cases: [(String, String, B?, String?, String?, String)] = [
-            ("로컬이 뒤처짐 — 스토어에 준비된 번호로", "2.2.8", nil, "2.2.9", "2.2.8", "2.2.9"),
-            ("레포가 한참 뒤처짐 — 그래도 준비된 번호로", "2.2.5", nil, "2.2.9", "2.2.8", "2.2.9"),
-            ("이미 맞음 — 그대로", "5.1.6", nil, "5.1.6", "5.1.5", "5.1.6"),
-            ("로컬이 더 높음 — 로컬 (스토어 번호를 바꾼다)", "1.1.0", nil, "1.0.9", "1.0.8", "1.1.0"),
-            ("준비된 버전 없음, 나간 번호와 같음 — patch", "4.1.0", nil, nil, "4.1.0", "4.1.1"),
-            ("준비된 버전 없음, 로컬이 앞섬 — 그대로", "4.2.0", nil, nil, "4.1.0", "4.2.0"),
-            ("첫 출시 — 그대로", "1.0", nil, nil, nil, "1.0"),
-            ("patch 를 골랐는데 레포가 뒤처짐 — 나간 번호 위로", "2.2.5", .patch, "2.2.9", "2.2.8", "2.2.9"),
-            ("minor 를 골랐음 — 고른 대로", "2.2.8", .minor, "2.2.9", "2.2.8", "2.3.0"),
+        // 2026-11-28 (토) = ISO 2026년 48째 주 · 2026-12-30 (수) = ISO 2026년 53째 주 · 2027-01-01 = 같은 53째 주
+        func day(_ s: String) -> Date { ISO8601DateFormatter().date(from: s + "T12:00:00+09:00")! }
+        let w48 = day("2026-11-28")
+        let cases: [(String, String, Deployer.VersionBump?, String?, String?, String?, Date, String)] = [
+            ("옛 번호에서 처음 — 이번 주 .1", "4.1.4", nil, nil, nil, "4.1.4", w48, "2026.48.1"),
+            ("첫 출시 1.0 — 이번 주 .1", "1.0", nil, "1.0", nil, nil, w48, "2026.48.1"),
+            ("스토어에 옛 번호 준비 — 이번 주 .1 로 바꿈", "4.1.4", nil, "4.1.5", nil, "4.1.4", w48, "2026.48.1"),
+            ("이번 주에 이미 나감 — 회차 + 1", "2026.48.1", nil, nil, nil, "2026.48.1", w48, "2026.48.2"),
+            ("지난주에 나감 — 이번 주 .1", "2026.47.2", nil, nil, nil, "2026.47.2", w48, "2026.48.1"),
+            ("지난주에 연 번호가 아직 안 나감 — 그대로", "2026.46.1", nil, "2026.46.1", nil, "2026.45.1", w48, "2026.46.1"),
+            ("릴리즈노트에 먼저 써 둔 번호 — 그 번호로", "2026.45.1", nil, nil, "2026.47.1", "2026.45.1", w48, "2026.47.1"),
+            ("리젝된 번호 다시 — 그대로", "2026.48.1", nil, "2026.48.1", "2026.48.1", "2026.47.1", w48, "2026.48.1"),
+            ("새 번호를 골랐음 — 열린 번호 위로", "2026.48.1", .next, "2026.48.1", nil, "2026.47.1", w48, "2026.48.2"),
+            ("연말 — ISO 주의 연도", "2026.52.1", nil, nil, nil, "2026.52.1", day("2027-01-01"), "2026.53.1"),
         ]
         var bad = 0
-        for (name, local, bump, editable, closed, expect) in cases {
-            let got = Deployer.planVersion(local: local, bump: bump, editable: editable, closed: closed).version
+        for (name, local, bump, editable, notes, closed, now, expect) in cases {
+            let got = Deployer.planVersion(local: local, bump: bump, editable: editable, notes: notes,
+                                           closed: closed, now: now).version
             if got != expect { bad += 1 }
-            print("\(got == expect ? "✅" : "❌") \(name) — 로컬 \(local) · 준비 \(editable ?? "없음") · 나감 \(closed ?? "없음") → \(got) (기대 \(expect))")
+            print("\(got == expect ? "✅" : "❌") \(name) — 로컬 \(local) · 준비 \(editable ?? "없음") · 노트 \(notes ?? "없음") · 나감 \(closed ?? "없음") → \(got) (기대 \(expect))")
         }
         print(bad == 0 ? "\n전부 통과" : "\n실패 \(bad)건")
         exit(bad == 0 ? 0 : 1)
@@ -713,8 +717,8 @@ enum CLI {
                 let editable = vers.first { ReleaseNotes.editableStates.contains($0.state) }?.versionString
                 let closed = vers.filter { !ReleaseNotes.editableStates.contains($0.state) }
                     .map(\.versionString).max { Status.cmpVer($0, $1) < 0 }
-                let plan = Deployer.planVersion(local: info.marketingVersion, bump: nil,
-                                                editable: editable, closed: closed)
+                let plan = Deployer.planVersion(local: info.marketingVersion, bump: nil, editable: editable,
+                                                notes: RepoNotes.topVersion(app.path), closed: closed)
                 print("\n📦 다음 배포: v\(plan.version)\(plan.reason.map { " — \($0)" } ?? " (로컬 그대로)")")
             }
             if t.mine.isEmpty && t.human.isEmpty { print("\n남은 게 없습니다.") }

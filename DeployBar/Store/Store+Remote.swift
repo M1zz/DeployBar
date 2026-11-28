@@ -89,12 +89,7 @@ extension Store {
             return replyRemote(id, "rejected", "다른 작업이 도는 중입니다: \(job!.title) — 끝난 뒤 다시")
         }
         let lane = Deployer.Lane(rawValue: info["lane"] ?? "") ?? .appstore
-        let bump: Deployer.VersionBump? = switch info["bump"] {
-            case "patch": .patch
-            case "minor": .minor
-            case "major": .major
-            default: nil
-        }
+        let bump: Deployer.VersionBump? = info["bump"] == nil ? nil : .next
 
         // --platform: 그 플랫폼 하나만. 심사 중 판정도 그 플랫폼의 버전으로 한다 —
         // iOS 가 심사 중이어도 Mac 업로드는 그 심사를 건드리지 않는다.
@@ -140,7 +135,7 @@ extension Store {
         startDeploy(app, lane: lane, versionBump: bump, only: only) { [weak self] job in
             self?.replyRemote(id, "done", job.verdict?.line ?? "끝 — 판정 없음", log: job.logFile?.path ?? "")
         }
-        replyRemote(id, "accepted", "\(app.name) \(laneLabel(lane)) 배포를 시작했습니다\(bump.map { " (버전 올리기: \($0))" } ?? "")",
+        replyRemote(id, "accepted", "\(app.name) \(laneLabel(lane)) 배포를 시작했습니다\(bump == nil ? "" : " (새 번호로)")",
                     log: job?.logFile?.path ?? "")
     }
 }

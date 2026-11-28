@@ -101,7 +101,7 @@ enum Deployer {
         var humanTodo: [String] = []
     }
 
-    // versionBump: nil = 빌드만 올리기(버전 유지), .patch/.minor/.major = 그만큼 버전 올린 뒤 배포(빌드 1부터)
+    // versionBump: nil = 안 나간 번호가 있으면 그대로, .next = 새 번호(연도.주.회차)로 배포
     /// 단계가 바뀔 때마다 부르는 보고 채널. 로그(무슨 일이 있었나)와 별개로
     /// "지금 어느 칸인가" 를 UI 가 알 수 있게 한다.
     typealias StageReport = @Sendable (DeployStage, StageState, String?) -> Void
@@ -301,7 +301,7 @@ enum Deployer {
 
         // 1.5) 버전 처리 — 배포 전에 결정한다. 올릴지(버전), 유지할지(빌드만) 여기서 갈린다.
         begin(.version)
-        let next = await resolveVersion(local: marketingVersion, bump: versionBump,
+        let next = await resolveVersion(local: marketingVersion, bump: versionBump, notes: RepoNotes.topVersion(r.path),
                                         bundleId: info.bundleId, platform: info.platform,
                                         createOnStore: lane == .appstore, onLog: onLog)
         if next != marketingVersion {
@@ -750,53 +750,62 @@ enum Deployer {
         }
     }
 
-    enum VersionBump { case patch, minor, major }
+    /// nil = 아직 안 나간 번호가 있으면 그대로, .next = 그 번호를 두고 새 번호로.
+    enum VersionBump { case next }
+
+    // ── 버전 = 연도.주.회차 (Photoroom 방식) ─────────────────────────────
+    // 2026.48.1 = 2026년 48째 주(ISO 주)에 처음 연 번호. 같은 주에 한 번 더 나가면 2026.48.2.
+    // 번호는 처음 열릴 때(스토어에 준비 · 레포에 적힘 · 릴리즈노트 맨 위) 정해지고 나갈 때까지 그대로다 —
+    // 주가 바뀌었다고 번호를 바꾸면 써 둔 릴리즈노트 절과 어긋난다.
+    // Apple 은 숫자 세 자리만 받으므로 0 을 채우지 않는다(2026.5.1). 예전 번호(4.1.4)보다 늘 크다.
+
+    /// 연도로 시작하는 번호인가 (옛 1.2.3 번호와 가른다).
+    static func isWeekly(_ v: String) -> Bool { (Int(v.split(separator: ".").first ?? "") ?? 0) >= 2000 }
+
+    /// base 보다 큰 첫 번호 — 이번 주 .1, 이번 주 번호가 이미 쓰였으면 그 회차 + 1.
+    static func nextVersion(after base: String?, now: Date = .now) -> String {
+        let cal = Calendar(identifier: .iso8601)
+        let week = "\(cal.component(.yearForWeekOfYear, from: now)).\(cal.component(.weekOfYear, from: now)).1"
+        guard let base, Status.cmpVer(base, week) >= 0 else { return week }
+        let p = base.split(separator: ".").map { Int($0) ?? 0 } + [0, 0, 0]
+        return "\(p[0]).\(p[1]).\(p[2] + 1)"
+    }
 
     /// 번호 규칙만 — 스토어에 묻거나 쓰지 않는다 (`--selftest-version` 이 이걸 검증한다).
-    /// editable: 스토어에 준비 중인(아직 안 낸) 버전, closed: 이미 나갔거나 애플 손에 있는 가장 높은 번호.
-    static func planVersion(local: String, bump: VersionBump?, editable: String?,
-                            closed: String?) -> (version: String, reason: String?) {
+    /// editable: 스토어에 준비 중인(아직 안 낸) 버전, closed: 이미 나갔거나 애플 손에 있는 가장 높은 번호,
+    /// notes: 레포 RELEASE_NOTES.md 맨 위 `## ` 절의 번호.
+    static func planVersion(local: String, bump: VersionBump?, editable: String?, notes: String? = nil,
+                            closed: String?, now: Date = .now) -> (version: String, reason: String?) {
         let cmp = Status.cmpVer
-        if let bump {
-            let base = closed.map { cmp($0, local) > 0 ? $0 : local } ?? local
-            let v = bumpVersion(base, bump)
-            return (v, "⬆️  버전 올리기: \(local) → \(v)\(base != local ? " (스토어에 이미 v\(base) 가 있어 거기서 올림)" : "")")
+        let higher = { (a: String, b: String) in cmp(a, b) < 0 }
+        let open = [editable, local, notes].compactMap { $0 }
+            .filter { v in isWeekly(v) && closed.map { cmp(v, $0) > 0 } ?? true }
+            .max(by: higher)
+        if bump == nil, let open {
+            return (open, open == local ? nil : "🔗 아직 안 나간 v\(open) 로 냅니다 (로컬 \(local))")
         }
-        var v = local
-        var why: String?
-        if let e = editable, cmp(e, v) > 0 {
-            v = e
-            why = "🔗 스토어에 준비된 v\(e) 에 맞춥니다 (로컬 \(local))"
-        }
-        if let c = closed, cmp(v, c) <= 0 {
-            v = bumpVersion(c, .patch)
-            why = "⬆️  v\(c) 는 이미 스토어에 나간 번호라 v\(v) 로 올립니다 (로컬 \(local))"
-        }
-        return (v, why)
+        let base = [closed, bump == nil ? nil : open].compactMap { $0 }.max(by: higher)
+        let v = nextVersion(after: base, now: now)
+        return (v, v == local ? nil : "🗓️  새 번호 v\(v) — 연도.주.회차 (로컬 \(local)\(closed.map { " · 나감 \($0)" } ?? ""))")
     }
 
     /// 이번 빌드의 마케팅 버전을 **스토어를 보고** 정한다.
     ///
-    /// 예전엔 로컬 버전만 보고 올렸다. 그래서 스토어에 v2.2.9 를 만들어 두고(부제·키워드까지 써 두고)
-    /// 로컬이 2.2.8 이면, 사람이 '버전 올리기 › patch' 를 정확히 골라야 했고 minor 를 고르면
-    /// 2.3.0 빌드가 올라가 그 버전에 붙지 않았다. 레포가 뒤처져 있으면(2.2.5) patch 로도 안 맞았다.
-    /// 번호를 맞추는 건 사람이 기억할 일이 아니다.
-    ///
-    ///  - 버전을 고르지 않았으면: 스토어에 준비된 버전이 로컬보다 높으면 그 번호를 쓴다.
-    ///    이미 나간(또는 심사에 들어간) 번호와 같거나 낮으면 그 위로 patch 를 올린다 —
+    /// 번호를 맞추는 건 사람이 기억할 일이 아니다. 규칙은 planVersion (연도.주.회차):
+    ///  - 아직 안 나간 날짜 번호(스토어 준비 · 레포 · 릴리즈노트 맨 위)가 있으면 그 번호.
+    ///  - 없으면 새 번호 — 이번 주 .1, 이번 주에 이미 나갔으면 회차 + 1.
     ///    닫힌 번호로는 애플이 업로드를 받지 않는다.
-    ///  - 골랐으면: 로컬과 이미 나간 번호 중 높은 쪽에서 올린다.
     ///  - appstore 배포면 스토어 쪽도 이 번호에 맞춘다: 준비된 버전이 있으면 번호를 바꾸고
     ///    (거기 써 둔 글은 따라온다), 없으면 만든다. 그래야 업로드 뒤에 빌드를 붙일 자리가 있다.
     ///
     /// 스토어에 못 물어보면 예전처럼 로컬 기준으로 간다 — 조회 실패로 배포를 막지 않는다.
-    private static func resolveVersion(local: String, bump: VersionBump?, bundleId: String,
+    private static func resolveVersion(local: String, bump: VersionBump?, notes: String?, bundleId: String,
                                        platform: Platform, createOnStore: Bool,
                                        onLog: @escaping @Sendable (String) -> Void) async -> String {
         let cmp = Status.cmpVer
         guard let appId = try? await ASCClient.appId(bundleId: bundleId),
               let versions = try? await ASCClient.appStoreVersions(appId: appId, platform: platform) else {
-            let v = bump.map { bumpVersion(local, $0) } ?? local
+            let v = planVersion(local: local, bump: bump, editable: nil, notes: notes, closed: nil).version
             onLog("⚠️  스토어 버전을 확인하지 못해 로컬 기준으로 정합니다 — v\(v)")
             return v
         }
@@ -805,7 +814,7 @@ enum Deployer {
         let closed = versions.filter { !ReleaseNotes.editableStates.contains($0.state) }
             .map(\.versionString).max { cmp($0, $1) < 0 }
 
-        let plan = planVersion(local: local, bump: bump, editable: editable?.versionString, closed: closed)
+        let plan = planVersion(local: local, bump: bump, editable: editable?.versionString, notes: notes, closed: closed)
         let target = plan.version
         if let why = plan.reason { onLog(why) }
 
@@ -829,20 +838,6 @@ enum Deployer {
         }
         return target
     }
-
-    // "4.4.0" → patch:4.4.1 / minor:4.5.0 / major:5.0.0
-    static func bumpVersion(_ v: String, _ kind: VersionBump) -> String {
-        var p = v.split(separator: ".").map { Int($0) ?? 0 }
-        while p.count < 3 { p.append(0) }
-        switch kind {
-        case .patch: p[2] += 1
-        case .minor: p[1] += 1; p[2] = 0
-        case .major: p[0] += 1; p[1] = 0; p[2] = 0
-        }
-        return "\(p[0]).\(p[1]).\(p[2])"
-    }
-
-    static func nextPatchVersion(_ v: String) -> String { bumpVersion(v, .patch) }
 
     // 수동 버전 설정 진입점 (UI 에서 호출)
     @discardableResult

@@ -79,10 +79,9 @@ enum StoreWriter {
         }
         // 1) 무엇을 지금 가지고 있나 — 레포 글과 ASC 글을 합친다
         let asc = await currentStore(bundleId: info.bundleId, platform: info.platform)
-        // 릴리즈노트는 **배포가 쓸 번호**의 절에 써야 읽힌다. 로컬이 2.2.9 여도 스토어에 2.3.0 이
-        // 준비돼 있으면 배포는 2.3.0 으로 올린다 — 같은 규칙(planVersion)으로 정한다.
-        let version = Deployer.planVersion(local: info.marketingVersion, bump: nil,
-                                           editable: asc.editableVersion, closed: asc.closedVersion).version
+        // 릴리즈노트는 **배포가 쓸 번호**의 절에 써야 읽힌다 — 같은 규칙(planVersion)으로 정한다.
+        let version = Deployer.planVersion(local: info.marketingVersion, bump: nil, editable: asc.editableVersion,
+                                           notes: RepoNotes.topVersion(app.path), closed: asc.closedVersion).version
         var result = Result(version: version)
         var locales = r.locales.isEmpty ? asc.locales : r.locales
         if locales.isEmpty { locales = ["ko", "en-US"] }

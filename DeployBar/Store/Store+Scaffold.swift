@@ -84,10 +84,10 @@ extension Store {
         }
     }
 
-    // 수동 버전 올리기 (patch/minor/major)
-    func bumpVersion(_ app: ManagedApp, _ kind: Deployer.VersionBump) async {
+    // 손으로 새 번호 열기 — 이번 주 .1, 이번 주 번호가 이미 있으면 회차 + 1 (연도.주.회차)
+    func bumpVersion(_ app: ManagedApp) async {
         guard let cur = statuses.first(where: { $0.path == app.path })?.localVersion else { return }
-        let next = Deployer.bumpVersion(cur, kind)
+        let next = Deployer.nextVersion(after: cur)
         Deployer.applyMarketingVersion(app, to: next)
         AppRepo.clearCache()
         await refresh(fresh: true)
