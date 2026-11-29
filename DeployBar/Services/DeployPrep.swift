@@ -160,6 +160,18 @@ enum DeployPrep {
             a.notes.append("권장: APPSTORE.md 에 `## 손쉬운 사용` 절이 없습니다 — 기기마다(`### iPhone` …) 실제로 확인한 기능 키(voiceOver · largerText · darkInterface …)를 적으면 배포가 '앱의 손쉬운 사용' 을 게시합니다. 확인: `\(cli) --a11y \(app.name) --dry-run`")
         }
 
+        // 3-3) 인앱 이벤트 · 피처링 추천 — 제안일 뿐, 배포를 막지 않는다
+        if let ev = AppEvent.read(app.path, locales: a.locales) {
+            if !ev.errors.isEmpty {
+                a.notes.append("권장: \(AppEvent.relPath) 에 고칠 곳이 있어 인앱 이벤트를 올리지 못합니다 — " + ev.errors.prefix(3).joined(separator: " / ") + " (전체: `\(cli) --event \(app.name) --check`)")
+            }
+        } else {
+            a.notes.append("제안: 인앱 이벤트가 없습니다 — 큰 업데이트 · 새 기능을 `\(AppEvent.relPath)` 에 적으면(언어마다 이름 30 · 짧은 설명 50 · 긴 설명 120자, 카드 1920×1080 · 상세 1080×1920 그림) 배포가 이벤트를 만들고 심사에 같이 냅니다. 검색 결과 · 투데이에 따로 노출됩니다. 확인: `\(cli) --event \(app.name) --check`")
+        }
+        if let nom = Nomination.read(app.path), !nom.errors.isEmpty {
+            a.notes.append("권장: \(Nomination.relPath) 에 고칠 곳 — " + nom.errors.joined(separator: " / "))
+        }
+
         // 4) 릴리즈노트 — 배포가 쓸 번호의 절에, 모든 언어
         let store: (version: String, released: Bool)
         if let known { store = (known.version, known.released) }

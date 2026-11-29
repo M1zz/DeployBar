@@ -587,7 +587,8 @@ enum Deployer {
         //     처리를 기다리다 멈추면 그대로 남았다. 업로드 직후에 올려 두면 페이지가 먼저 완성된다.
         //     (빌드 연결 단계의 문구 올리기는 그대로 둔다 — 그땐 바뀐 게 없으면 아무 일도 안 한다)
         //     따로 돌리는 이유: 문구 한도 초과 같은 실패가 그림 올리기까지 막으면 안 된다.
-        if lane == .appstore, StoreMeta.read(app.path, locales: AppRepo.resolve(app).locales) != nil {
+        if lane == .appstore, StoreMeta.read(app.path, locales: AppRepo.resolve(app).locales) != nil
+            || AppEvent.read(app.path, locales: AppRepo.resolve(app).locales) != nil {
             var o = StorePublish.Options()
             o.screenshots = false; o.previews = false; o.creatives = false; o.ageRating = false; o.attachBuild = false
             o.manualCheck = false; o.createVersion = true
@@ -607,7 +608,7 @@ enum Deployer {
         }
         if lane == .appstore, StorePublish.hasShots(app.path) || replaceShots {
             var o = StorePublish.Options()
-            o.text = false; o.ageRating = false; o.attachBuild = false; o.accessibility = false
+            o.text = false; o.ageRating = false; o.attachBuild = false; o.accessibility = false; o.events = false
             o.manualCheck = false; o.createVersion = true
             o.shotMode = replaceShots ? .replaceAll : .fillEmpty
             do {

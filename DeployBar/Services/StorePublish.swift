@@ -27,6 +27,7 @@ enum StorePublish {
         var ageRating = true          // APPSTORE.md 가 "해당 없음" 이라고 적었을 때만
         var accessibility = true      // APPSTORE.md 의 `## 손쉬운 사용` → '앱의 손쉬운 사용' (절이 없으면 안 건드린다)
         var reviewNotes = true        // APPSTORE.md 의 `## 심사 메모` → 앱 심사 정보 ▸ 메모 (절이 없으면 안 건드린다)
+        var events = true             // docs/app-event.md → 인앱 이벤트 (파일이 없으면 안 건드린다 · 실패는 경고만)
         /// 스토어에 이미 글이 있어도 레포 글로 덮어쓸지. **기본은 덮어쓴다 — 레포가 원본이다.**
         ///
         /// 예전 기본은 false 였다(웹에서 고친 문구를 말없이 되돌리지 않으려고). 그런데 그 탓에
@@ -187,6 +188,13 @@ enum StorePublish {
         //      실패해도 배포를 막지 않는다 (A11y.sync 는 던지지 않고 경고로 돌려준다)
         if options.accessibility, let repo = A11y.read(app.path) {
             let o = await A11y.sync(appId: appId, repo: repo, dryRun: options.dryRun, onLog: onLog)
+            report.changed += o.changed; report.kept += o.kept; report.warnings += o.warnings
+        }
+
+        // 5-1b) 인앱 이벤트 — docs/app-event.md 가 원본. 앱 단위이고, 실패해도 배포를 막지 않는다
+        //       (AppEvent.sync 는 던지지 않고 경고로 돌려준다). 심사에 싣는 건 submit 이 한다.
+        if options.events, let ev = AppEvent.read(app.path, locales: r.locales) {
+            let o = await AppEvent.sync(appId: appId, dir: app.path, found: ev, dryRun: options.dryRun, onLog: onLog)
             report.changed += o.changed; report.kept += o.kept; report.warnings += o.warnings
         }
 
@@ -761,7 +769,7 @@ enum StorePublish {
         // 한도 초과 같은 문구 오류는 그대로 던진다 — 옛 글로 심사를 받느니 멈추는 게 낫다.
         var o = Options()
         o.screenshots = false; o.previews = false; o.creatives = false; o.attachBuild = false
-        o.ageRating = false; o.accessibility = false; o.createVersion = false; o.manualCheck = false
+        o.ageRating = false; o.accessibility = false; o.events = false; o.createVersion = false; o.manualCheck = false
         let synced = try await run(app, options: o, onLog: onLog)
         if !synced.changed.isEmpty {
             onLog("✏️  스토어 문구를 APPSTORE.md 로 맞췄습니다 — \(synced.changed.joined(separator: " · "))")
@@ -825,8 +833,24 @@ enum StorePublish {
             onLog("📮 v\(v.versionString) 를 묶음에 넣지 못했습니다 (409) — \(e.body.prefix(4000))")
         }
         try await attachProducts(app, appId: appId, version: v, onLog: onLog)
-        try await ASCClient.submit(submissionId: submissionId)
+        // 인앱 이벤트 · 맞춤형 페이지 — 레포에 있고 아직 심사 전이면 같이 싣는다. 이것들 때문에 제출이
+        // 거부되면 빼고 버전만 다시 낸다 (마케팅 칸이 버전 심사를 막으면 안 된다).
+        var extras: [String] = []
+        if let id = await AppEvent.ride(app, appId: appId, submissionId: submissionId, onLog: onLog) { extras.append(id) }
+        extras += await ProductPages.ride(app, appId: appId, submissionId: submissionId, onLog: onLog)
+        do {
+            try await ASCClient.submit(submissionId: submissionId)
+        } catch where !extras.isEmpty {
+            onLog("⚠️  같이 실은 이벤트 · 맞춤형 페이지 때문에 거부됐을 수 있어 빼고 다시 냅니다 — \(reason(error))")
+            for id in extras { try? await ASCClient.removeSubmissionItem(id: id) }
+            try await ASCClient.submit(submissionId: submissionId)
+        }
         onLog("✅ v\(v.versionString) 심사 제출 완료")
+        // 피처링 추천 — docs/nomination.md 가 있고 같은 이름으로 아직 안 냈으면. 실패는 경고만
+        let nom = await Nomination.submit(app, appId: appId, check: false, version: v.versionString, platform: info.platform)
+        if nom.message != "\(Nomination.relPath) 없음" {
+            onLog("\(nom.warning ? "⚠️ " : "⭐️") \(nom.message)\(nom.id.map { " · \($0)" } ?? "")")
+        }
         return "v\(v.versionString) 를 심사에 제출했습니다"
     }
 
@@ -903,7 +927,7 @@ enum StorePublish {
     static func attachBuild(_ app: ManagedApp) async throws -> String {
         var o = Options()
         o.text = false; o.screenshots = false; o.previews = false; o.creatives = false; o.ageRating = false; o.createVersion = false
-        o.accessibility = false
+        o.accessibility = false; o.events = false
         let rep = try await run(app, options: o)
         if let w = rep.warnings.first, rep.changed.isEmpty { return w }
         return rep.changed.first ?? "이미 연결돼 있습니다"
@@ -1265,7 +1289,7 @@ enum StorePublish {
         return "iPhone"
     }
 
-    private static func pixelSize(_ url: URL) -> (w: Int, h: Int)? {
+    static func pixelSize(_ url: URL) -> (w: Int, h: Int)? {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
               let w = props[kCGImagePropertyPixelWidth] as? Int,
@@ -1453,7 +1477,7 @@ extension StorePublish {
         // 문구·연령 등급 — APPSTORE.md 에 적은 것만, 스토어에 이미 있는 글은 덮지 않는다
         var o = Options()
         o.attachBuild = false; o.screenshots = false; o.previews = false; o.creatives = false; o.createVersion = false; o.manualCheck = false
-        o.accessibility = false   // 업로드 직후 문구 단계에서 이미 맞췄다
+        o.accessibility = false; o.events = false   // 업로드 직후 문구 단계에서 이미 맞췄다
         if let rep = try? await run(app, options: o, onLog: onLog) {
             for w in rep.warnings { onLog("   ⚠️  \(w)") }
         }

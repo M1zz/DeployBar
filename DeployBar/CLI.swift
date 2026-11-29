@@ -79,7 +79,7 @@ enum CLI {
     /// 명령줄에서 부른 걸 창으로 받지 않는다. 모르는 `--` 명령이 오면 앱을 띄우지 말고
     /// 사용법을 말하고 끝낸다 — 에이전트가 `--help` 나 옛 빌드에 없는 명령으로 부를 때마다
     /// 창 달린 앱이 하나씩 더 뜨고 있었다. (Xcode 가 넘기는 `-NS…` 같은 한 줄 인자는 건드리지 않는다)
-    static let known: Set<String> = [
+    static let known: Set<String> = Set<String>([
         "--status", "--pull", "--audit", "--doctor", "--builds", "--prompt", "--template", "--write",
         "--notes", "--reponotes", "--check", "--verbose", "--shots", "--video", "--creative", "--logs",
         "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords",
@@ -88,12 +88,12 @@ enum CLI {
         "--ready", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
         "--dsym", "--platform",
         "--a11y", "--selftest-a11y",
-    ]
+    ]).union(marketingFlags)
 
     static func runIfRequested() {
     let args = CommandLine.arguments.dropFirst()
     if args.contains("--help") || args.contains("-h") {
-        print(usage); exit(0)
+        print(usage + marketingUsage); exit(0)
     }
     if let unknown = args.first(where: { $0.hasPrefix("--") && !known.contains($0) }) {
         FileHandle.standardError.write(Data("모르는 명령입니다: \(unknown)\n\n\(usage)\n".utf8))
@@ -107,6 +107,8 @@ enum CLI {
         }
         AppRepo.runPlatform.cli = p
     }
+    // 마케팅 칸 — `--ppo <앱> --status` 처럼 다른 명령 이름(--status · --check · --submit)을 같이 쓰므로 가장 먼저
+    runMarketingIfRequested()
     // 헤드리스 상태 조회 (테스트/CLI 용): DeployBar --status
     if CommandLine.arguments.contains("--status") {
         let sem = DispatchSemaphore(value: 0)
@@ -991,7 +993,7 @@ enum CLI {
         // 문구만 — 배포가 도는 중에 빈 언어 칸만 채울 때. 버전·빌드·그림·연령 등급은 건드리지 않는다
         if CommandLine.arguments.contains("--text-only") {
             o.screenshots = false; o.previews = false; o.creatives = false; o.attachBuild = false; o.ageRating = false; o.createVersion = false; o.manualCheck = false
-            o.accessibility = false
+            o.accessibility = false; o.events = false
         }
         let sem = DispatchSemaphore(value: 0)
         Task.detached {

@@ -620,6 +620,116 @@ $D --autowrite 두번알림 --dry-run    # 무엇을 쓸지 미리보기 (파일
 $D --autowrite 두번알림              # 쓰고 커밋 (--no-commit 이면 커밋 안 함)
 ```
 
+### 마케팅 칸 — 인앱 이벤트 · 피처링 추천 · 제품 페이지 최적화 · 맞춤형 제품 페이지
+
+스토어 문구와 같은 생각이다: **원본은 레포**, App Store Connect 는 사본을 받는 곳.
+네 가지 모두 **배포를 실패시키지 않는다** — 문제가 있으면 로그에 ⚠️ 로 남기고 버전은 그대로 낸다.
+이름과 칸은 애플 OpenAPI 명세(4.6.1)에서 그대로 옮겼다.
+
+| 무엇 | 레포 원본 | 배포가 하는 일 | 따로 부르기 |
+|---|---|---|---|
+| 인앱 이벤트 | `docs/app-event.md` (+ `docs/app-event/<언어>/card.png · details.png`) | 만들거나 고치고(심사 전일 때만) **버전 심사에 같이 싣는다** | `--event <앱> [--check] [--submit]` |
+| 피처링 추천 | `docs/nomination.md` (영어) | 심사 제출을 마친 뒤, 같은 이름으로 **아직 안 냈으면** 낸다 | `--nominate <앱> [--check]` |
+| 제품 페이지 최적화 | 처리안 폴더 하나 (`<폴더>/<언어>/*.png`, `treatment.md` 선택) | — (사람이 시작한다) | `--ppo <앱> --start <폴더> [--check]` · `--status` · `--end [--apply-winner [이름]]` |
+| 맞춤형 제품 페이지 | `docs/custom-pages/<slug>/page.md` + `screenshots/<언어>/*.png` | 심사 전 버전이 있으면 **버전 심사에 같이 싣는다** | `--cpp <앱> --sync [--check] [--submit]` |
+
+같이 실은 이벤트 · 맞춤형 페이지 때문에 심사 제출이 거부되면, 그것들을 빼고 **버전만 다시 낸다.**
+`--prepare` 는 이벤트 파일이 없으면 '제안' 으로만 알린다(완비 판정을 막지 않는다).
+
+#### `docs/app-event.md` — 인앱 이벤트
+
+```markdown
+# 인앱 이벤트
+
+참조 이름: winter-2026          ← 스토어에서 이 이벤트를 찾는 열쇠. 바꾸면 새 이벤트
+배지: MAJOR_UPDATE              ← LIVE_EVENT · PREMIERE · CHALLENGE · COMPETITION · NEW_SEASON · MAJOR_UPDATE · SPECIAL_EVENT
+목적: ATTRACT_NEW_USERS         ← APPROPRIATE_FOR_ALL_USERS · ATTRACT_NEW_USERS · KEEP_ACTIVE_USERS_INFORMED · BRING_BACK_LAPSED_USERS
+우선순위: NORMAL                ← HIGH · NORMAL
+공개: 2026-12-07                ← 스토어에 보이기 시작. 시작보다 14일 넘게 앞설 수 없다
+시작: 2026-12-07 10:00
+끝: 2026-12-21 23:59            ← 시작에서 31일 안
+지역: 전체                      ← 또는 KOR, USA, JPN
+딥 링크: myapp://event          (선택)
+
+## 한국어 (ko)
+### 이름
+겨울 업데이트                    ← 30자
+### 짧은 설명
+…                               ← 50자
+### 긴 설명
+…                               ← 120자
+### 카드
+docs/app-event/ko/card.png      ← 1920×1080 (영상이면 .mov/.mp4). 비우면 이 경로를 찾는다
+### 상세
+docs/app-event/ko/details.png   ← 1080×1920
+```
+
+- 영어 키(`Reference name` · `Badge` · `Event start` …)도 받는다. 모르는 키는 줄 번호와 함께 오류.
+- 이미 심사 중 · 승인 · 게시된 이벤트는 손대지 않는다 — 고치려면 참조 이름을 바꿔 새 이벤트로.
+- 끝이 지난 이벤트는 건드리지 않는다.
+
+#### `docs/nomination.md` — App Store 피처링 추천
+
+편집팀이 읽는 글이라 **영어로**, 앱에 **실제로 있는 것만** 쓴다.
+
+```markdown
+# Featuring nomination
+
+Name: Dalbit for Mac              ← 이 이름으로 이미 냈으면 다시 내지 않는다
+Type: APP_ENHANCEMENTS            ← APP_LAUNCH(새 앱) · APP_ENHANCEMENTS(새 기능 · 새 플랫폼) · NEW_CONTENT
+Publish start: 2026-12-09         ← 출시(공개) 예정일 — 허브 배포 날
+Devices: MAC                      (선택) IPHONE · IPAD · MAC · APPLE_WATCH · APPLE_TV · VISION
+Supplemental materials: https://… (선택)
+Version: 2026.48.1                (선택) 배포가 이 버전을 낼 때만 자동으로
+Platform: macos                   (선택) 이 플랫폼 배포에서만 자동으로
+(그 밖에 선택: Publish end · Locales · Territories · Related apps · In-app events · Select markets first · Pre-order)
+
+## Description
+…
+
+## Notes
+… (선택)
+```
+
+#### 제품 페이지 최적화 (PPO)
+
+처리안 하나 = 폴더 하나. 판매 중인 페이지(대조군)에 대고 시험한다.
+
+```
+docs/ppo/big-headline/
+  treatment.md        Name: big-headline · Experiment: 2026-12 headline · Traffic: 30   (모두 선택)
+  ko/01.png …         언어별 (없으면 폴더 바로 아래 그림을 모든 언어에)
+```
+
+```bash
+$D --ppo 달빛 --start docs/ppo/big-headline --check   # 무엇을 만들지만 (읽기만)
+$D --ppo 달빛 --start docs/ppo/big-headline           # 실험 · 처리안 · 그림 → 심사에. 승인 뒤 같은 명령 = 시작
+$D --ppo 달빛 --status                                # 실험 · 처리안 상태
+$D --ppo 달빛 --end --apply-winner big-headline       # 멈추고 그 처리안을 버전에 적용
+```
+
+- 한 번에 실험 하나만. 진행 중인 게 있으면 시작하지 않는다.
+- **전환율 · 결과는 API 로 나오지 않는다.** 이긴 쪽은 App Store Connect 화면에서 보고 이름으로 고른다.
+- 처리안을 적용한 뒤에는 그 그림을 `docs/screenshots` 로 옮겨 커밋한다 — 레포가 원본이라, 안 그러면 다음 `--publish` 가 옛 그림으로 되돌린다.
+
+#### `docs/custom-pages/<slug>/` — 맞춤형 제품 페이지
+
+```markdown
+Name: Winter focus               ← 스토어에서 이 페이지를 찾는 열쇠
+Deep link: myapp://focus         (선택)
+Visible: yes                     (선택)
+
+## English (en-US)
+### Promotional text
+…                                ← 170자
+### Keywords
+focus, rain                      ← 앱 키워드 칸에 있는 낱말만 붙일 수 있다 (없는 건 ⚠️)
+```
+
+그림은 `screenshots/<언어>/*.png` (규격 판정은 배포와 같은 함수). 페이지 · 버전 · 언어 · 그림 · 키워드를 맞추고,
+고칠 수 없는 버전(심사 중 · 승인)이면 새 버전을 만든다. `--submit` 이면 따로 심사에 낸다 — 열린 심사 묶음이 있으면
+건드리지 않고 다음 배포 제출에 같이 싣는다.
+
 ### 심사 제출 · 출시
 
 - `⋯ › 스토어 페이지 › 심사 제출` — 한 겹 더 눌러야 닿는다. 여기서부터 애플이 보고,
@@ -785,6 +895,11 @@ $D --publish 두번알림 --overwrite # 스토어에 이미 있는 글까지 레
 $D --publish 두번알림 --replace-shots --dry-run  # 스크린샷 교체 미리보기 (모든 언어 준비됐나 → 전부 지우고 올리기)
 $D --a11y 두번알림 --dry-run      # '앱의 손쉬운 사용' — 레포 · 스토어 · 바뀔 것 (쓰지 않음)
 $D --a11y 두번알림         # 다른 기기만 초안 → 게시 (레포에 없는 기기는 안 건드림)
+$D --event 두번알림 --check       # docs/app-event.md 검사 + 스토어와 비교 (쓰지 않음)
+$D --nominate 달빛 --check        # docs/nomination.md 검사 + 이미 낸 추천 (내지 않음)
+$D --nominate 달빛                # 피처링 추천 내기 (같은 이름을 이미 냈으면 그대로)
+$D --ppo 달빛 --status            # 제품 페이지 최적화 실험 상태
+$D --cpp 달빛 --sync --check      # docs/custom-pages 와 스토어 비교 (쓰지 않음)
 $D --attach 두번알림       # 올라간 빌드를 App Store 버전에 연결
 $D --submit 두번알림       # 심사 제출 (여기서부터 애플이 본다)
 $D --release 두번알림      # '출시 대기' 를 지금 출시
@@ -891,4 +1006,6 @@ rebase 가 아니라 merge 인 건 배포 태그가 그 `빌드 N` 커밋을 가
 
 - **그림은 만들지 않고 올리기만 한다.** 찍는 건 Claude Code (`⋯ › 앱스토어 그림 프롬프트` · `--shots`),
   올리는 건 DeployBar (`docs/screenshots/` → `--publish`).
+- **제품 페이지 최적화의 결과(전환율 · 신뢰도)는 API 에 없다.** 멈추고 적용하는 건 되지만, 어느 쪽이 이겼는지는 사람이 화면에서 본다.
+- **피처링 추천은 내면 끝이다.** 편집팀의 답은 API 로 오지 않는다 (상태는 DRAFT · SUBMITTED · ARCHIVED 뿐).
 - 배포는 Xcode 가 있는 이 Mac 에서만 동작.
