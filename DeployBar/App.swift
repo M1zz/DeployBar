@@ -33,7 +33,7 @@ struct DeployBarApp: App {
         } label: {
             // 앱 아이콘과 같은 도형에서 뽑은 템플릿 이미지 (scripts/make_icon.swift).
             // 템플릿이라 밝은/어두운 메뉴바에 맞춰 macOS 가 알아서 칠한다.
-            // 옆의 숫자가 상태다 — 배포 중이면 진행 칸, 아니면 지금 올릴 수 있는 앱 수.
+            // 옆의 글자가 상태다 — 배포 중이면 지금 칸과 진행률, 아니면 손댈 일의 수(없으면 아이콘만).
             MenuBarLabel(store: store)
         }
         .menuBarExtraStyle(.window)

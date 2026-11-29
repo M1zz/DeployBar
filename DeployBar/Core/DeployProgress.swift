@@ -52,6 +52,26 @@ enum DeployStage: Int, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// 메뉴바에 들어가는 짧은 이름. 자리가 좁아(노치) 두세 글자로 줄인다.
+    var short: String {
+        switch self {
+        case .notesPrefill, .notes, .notesApply: return "노트"
+        case .prepare:    return "확인"
+        case .pull:       return "받기"
+        case .l10n:       return "번역"
+        case .gate:       return "검사"
+        case .version:    return "번호"
+        case .archive:    return "빌드"
+        case .export:     return "서명"
+        case .upload:     return "업로드"
+        case .confirm:    return "도착"
+        case .tag:        return "태그"
+        case .shots:      return "그림"
+        case .attach:     return "애플 대기"
+        case .submit:     return "제출"
+        }
+    }
+
     /// 진행 중일 때 한 줄로 무슨 일을 하는지. 오래 걸리는 칸일수록 이 설명이 중요하다 —
     /// 3분을 기다리는 사람에게 "archive" 라는 낱말 하나는 아무 말도 해 주지 않는다.
     var hint: String {

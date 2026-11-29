@@ -404,6 +404,25 @@ final class Store: ObservableObject {
 
     @Published var notices: [StatusChange.Event] = []
 
+    /// 사람이 손대야 풀리는 일의 수 — 메뉴바 아이콘 옆 ⚠ 숫자.
+    /// 돌려받은 심사(플랫폼마다 하나)와, 멈추거나 심사에 못 낸 마지막 배포.
+    var attentionCount: Int {
+        var n = 0
+        for st in statuses {
+            if let rows = st.platformRows, rows.count > 1 {
+                n += rows.filter { $0.reviewState.map(ASCState.isRejected) ?? false }.count
+            } else if let s = st.reviewState, ASCState.isRejected(s) {
+                n += 1
+            }
+        }
+        if let job, !job.running {
+            if job.failure != nil { n += 1 }
+            else if case .incomplete? = job.verdict { n += 1 }
+            else if case .failed? = job.verdict { n += 1 }
+        }
+        return n
+    }
+
     static var noticesURL: URL { Config.supportDir.appendingPathComponent("changes.json") }
 
     func loadNotices() {

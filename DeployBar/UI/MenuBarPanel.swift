@@ -35,7 +35,15 @@ struct MenuBarPanel: View {
             if let job = store.job, job.running {
                 runningSection(job)
             } else {
-                if let failed = store.job, let err = failed.failure { failureBanner(err) }
+                if let last = store.job {
+                    if let err = last.failure {
+                        stoppedBanner("\(err.app) · \(err.stage) 에서 멈췄습니다", err.title)
+                    } else if case .incomplete(let why)? = last.verdict {
+                        stoppedBanner("\(last.title) · 심사에 내지 못했습니다", why)
+                    } else if case .failed(let why)? = last.verdict {
+                        stoppedBanner("\(last.title) · 멈췄습니다", why)
+                    }
+                }
                 idleSection
             }
             Divider()
@@ -64,11 +72,14 @@ struct MenuBarPanel: View {
         .padding(.horizontal, 12).padding(.vertical, 9)
     }
 
+    // 배포 날이 일정으로 잡힌 뒤로 "지금 몇 개를 올릴 수 있나" 는 사람이 챙길 숫자가 아니다.
+    // 머리말은 메뉴바 아이콘과 같은 것을 말한다 — 손댈 일이 있는가.
     private var headline: String {
         if busy { return "배포 중" }
         if store.statuses.isEmpty { return store.loading ? "앱을 찾는 중…" : "관리 중인 앱 없음" }
-        if ready.isEmpty { return "지금 배포할 앱 없음" }
-        return "\(ready.count)개 배포 가능"
+        let n = store.attentionCount
+        if n > 0 { return "손댈 일 \(n)개" }
+        return reviewing.isEmpty ? "손댈 일 없음" : "손댈 일 없음 · 심사 중 \(reviewing.count)"
     }
 
     // ── 배포 중: 이 화면이 존재하는 첫 번째 이유 ──────────────────────
@@ -92,15 +103,15 @@ struct MenuBarPanel: View {
 
     // 마지막 배포가 깨진 채로 끝났으면 그건 알고 있어야 한다.
     // 진행 화면은 사라져도 실패 사실은 남긴다 — 다음에 열었을 때 아무 일 없었던 듯하면 안 된다.
-    @ViewBuilder private func failureBanner(_ err: DeployError) -> some View {
+    // 미완(올라갔지만 심사에 못 냄)도 같은 자리에 — 메뉴바의 ⚠ 가 무엇을 가리키는지 여기서 보여야 한다.
+    @ViewBuilder private func stoppedBanner(_ title: String, _ why: String) -> some View {
         Button { open("log") } label: {
             HStack(spacing: 7) {
                 Image(systemName: "exclamationmark.octagon.fill")
                     .font(.caption).foregroundStyle(.orange)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(err.app) · \(err.stage) 에서 멈췄습니다")
-                        .font(.caption.weight(.medium)).lineLimit(1)
-                    Text(err.title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Text(title).font(.caption.weight(.medium)).lineLimit(1)
+                    Text(why).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
@@ -116,7 +127,7 @@ struct MenuBarPanel: View {
     // ── 대기 중: 현황 ────────────────────────────────────────────────
     // 예전엔 배포 가능한 앱마다 [배포] 버튼을 늘어놨지만, 한 앱씩 고르는 일은 창에서 했다.
     // 메뉴바를 여는 이유는 "애플이 지금 무엇을 보고 있고, 그사이 무슨 일이 있었나" 다.
-    // 그래서 분류별 개수 → 심사 현황 → 최근 소식 순서로 보이고, 누르는 일은 [전체 배포] 하나만 둔다.
+    // 그래서 분류별 개수 → 심사 현황 → 최근 소식 순서로 보인다. 배포는 일정이 내고, 손으로 낼 때는 콘솔에서 한다.
     @ViewBuilder private var idleSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
@@ -167,20 +178,6 @@ struct MenuBarPanel: View {
                     .padding(.horizontal, 12).padding(.vertical, 3)
                 }
                 Spacer().frame(height: 6)
-            }
-
-            if !ready.isEmpty {
-                Divider()
-                Button {
-                    open("log")
-                    store.deployAll(lane: .appstore)
-                } label: {
-                    Label("전체 배포 (\(ready.count))", systemImage: "square.stack.3d.up.fill")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).tint(.green).controlSize(.small)
-                .padding(.horizontal, 12).padding(.vertical, 8)
             }
         }
     }
@@ -276,22 +273,63 @@ struct MenuBarPanel: View {
 // 메뉴바 아이콘 자체가 상태를 말한다.
 //
 // 아이콘만 있으면 눌러 보기 전에는 아무것도 알 수 없다. 메뉴바에 상주하는 이유는
-// **누르지 않고도 아는 것**이라, 배포 중이면 몇 칸까지 왔는지, 아니면 지금 올릴 게
-// 몇 개인지를 아이콘 옆에 붙인다. 올릴 게 없으면 숫자도 없다 — 늘 켜져 있는 배지는
-// 곧 배경이 되어 아무도 안 본다.
+// **누르지 않고도 아는 것**이라, 아이콘 옆에 둘 중 하나만 붙인다.
+//   배포 중      — 지금 칸과 얼마나 왔는지 ("빌드 42%")
+//   손댈 일 있음 — ⚠ 와 개수 (돌려받은 심사 · 멈춘 배포)
+// 예전엔 "지금 올릴 수 있는 앱 수" 였지만, 배포 날이 일정으로 잡힌 뒤로 그 숫자는 사람이 챙길 게 아니다.
+// 손댈 일이 없으면 아무것도 없다 — 늘 켜져 있는 배지는 곧 배경이 되어 아무도 안 본다.
 struct MenuBarLabel: View {
     @ObservedObject var store: Store
 
     var body: some View {
         HStack(spacing: 3) {
             Image("MenuBarIcon").renderingMode(.template)
-            if let p = store.job?.progress, store.job?.running == true {
-                Text("\(p.finishedCount)/\(p.steps.count)")
-                    .font(.caption2.monospacedDigit())
-            } else {
-                let n = store.statuses.filter { $0.deployable }.count
-                if n > 0 { Text("\(n)").font(.caption2.monospacedDigit()) }
+            if let job = store.job, job.running {
+                RunningLabel(job: job)
+            } else if store.attentionCount > 0 {
+                Image(systemName: "exclamationmark.triangle.fill")
+                Text("\(store.attentionCount)").font(.caption2.monospacedDigit())
             }
+        }
+    }
+}
+
+/// 배포 중의 글자. Job 을 직접 본다 — Store 는 job 이 바뀔 때만 알리고 칸이 넘어가는 것은 알리지 않는다.
+private struct RunningLabel: View {
+    @ObservedObject var job: Job
+    @ObservedObject private var clock = MenuBarClock.shared
+
+    var body: some View {
+        Text(text).font(.caption2.monospacedDigit())
+    }
+
+    /// "빌드 42%". 끝난 칸 수(7/16)가 아니라 걸리는 시간으로 잰 몫이다 —
+    /// 빌드와 애플 처리 두 칸이 전체의 대부분이라 칸 수로는 한참 멈춘 것처럼 보인다.
+    /// 여러 바퀴를 도는 배포는 끝난 바퀴 수를 앞에 붙인다 ("1/3 빌드 42%").
+    private var text: String {
+        var parts: [String] = []
+        if job.queue.count > 1 {
+            let ended = job.queue.filter { [.done, .incomplete, .failed, .skipped].contains($0.state) }.count
+            parts.append("\(ended)/\(job.queue.count)")
+        }
+        if let p = job.progress {
+            if let s = p.current?.stage { parts.append(s.short) }
+            parts.append("\(Int(p.fraction(now: clock.now) * 100))%")
+        }
+        return parts.isEmpty ? "…" : parts.joined(separator: " ")
+    }
+}
+
+/// 메뉴바 글자를 움직이는 시계. 칸 하나가 몇 분씩 걸려도 % 가 살아 있게 한다.
+/// 메뉴바 라벨 안에서는 TimelineView 가 다시 그려진다는 보장이 없어, 라벨이 이미 쓰는 길(ObservableObject)로 알린다.
+@MainActor
+final class MenuBarClock: ObservableObject {
+    static let shared = MenuBarClock()
+    @Published private(set) var now = Date()
+    private var timer: Timer?
+    private init() {
+        timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.now = Date() }
         }
     }
 }
