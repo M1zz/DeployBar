@@ -236,6 +236,9 @@ struct AppStatus: Identifiable, Codable {
     /// 위의 liveVersion · reviewState 는 대표 플랫폼 것뿐이라, 이게 없으면 Mac 이 심사 중이어도 카드에 안 보인다.
     /// nil = 플랫폼이 하나뿐(또는 옛 status-cache.json).
     var platformRows: [PlatformRow]?
+    /// 대표 플랫폼 ("iOS" · "macOS" …). 플랫폼이 하나뿐인 앱도 "어느 쪽이 돌려받았나" 를 말할 수 있게 든다.
+    /// 옵셔널 — 옛 status-cache.json 에 없어도 읽히게.
+    var platform: String?
     struct PlatformRow: Codable, Equatable, Identifiable {
         var platform: String          // Platform.rawValue ("iOS" · "macOS" · "visionOS")
         var liveVersion: String?

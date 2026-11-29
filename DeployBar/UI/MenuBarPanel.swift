@@ -37,11 +37,11 @@ struct MenuBarPanel: View {
             } else {
                 if let last = store.job {
                     if let err = last.failure {
-                        stoppedBanner("\(err.app) · \(err.stage) 에서 멈췄습니다", err.title)
+                        stoppedBanner("\(stoppedPlace(last, app: err.app)) · \(err.stage) 에서 멈췄습니다", err.title)
                     } else if case .incomplete(let why)? = last.verdict {
-                        stoppedBanner("\(last.title) · 심사에 내지 못했습니다", why)
+                        stoppedBanner("\(stoppedPlace(last, app: nil)) · 심사에 내지 못했습니다", why)
                     } else if case .failed(let why)? = last.verdict {
-                        stoppedBanner("\(last.title) · 멈췄습니다", why)
+                        stoppedBanner("\(stoppedPlace(last, app: nil)) · 멈췄습니다", why)
                     }
                 }
                 idleSection
@@ -103,6 +103,14 @@ struct MenuBarPanel: View {
 
     // 마지막 배포가 깨진 채로 끝났으면 그건 알고 있어야 한다.
     // 진행 화면은 사라져도 실패 사실은 남긴다 — 다음에 열었을 때 아무 일 없었던 듯하면 안 된다.
+    /// 멈춘 곳의 이름 — "앱 · 플랫폼". 여러 바퀴를 돈 배포는 멈춘 바퀴의 이름을, 한 바퀴짜리는 그 앱의 플랫폼을 붙인다.
+    private func stoppedPlace(_ job: Job, app: String?) -> String {
+        if let q = job.queue.first(where: { $0.state == .failed || $0.state == .incomplete }) { return q.label }
+        guard let app else { return job.title }
+        guard let p = store.statuses.first(where: { $0.name == app })?.platform else { return app }
+        return "\(app) · \(p)"
+    }
+
     // 미완(올라갔지만 심사에 못 냄)도 같은 자리에 — 메뉴바의 ⚠ 가 무엇을 가리키는지 여기서 보여야 한다.
     @ViewBuilder private func stoppedBanner(_ title: String, _ why: String) -> some View {
         Button { open("log") } label: {
@@ -202,7 +210,8 @@ struct MenuBarPanel: View {
             .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 3)
     }
 
-    /// 심사 현황 한 줄 — 플랫폼이 둘 이상인 앱은 플랫폼마다. 거부된 것이 맨 위다(할 일이 생긴 것).
+    /// 심사 현황 한 줄 — 플랫폼이 둘 이상인 앱은 플랫폼마다. 하나뿐인 앱도 플랫폼을 적는다 —
+    /// 앱 이름만으로는 아이폰판이 돌려받았는지 맥판이 돌려받았는지 알 수 없다. 거부된 것이 맨 위다(할 일이 생긴 것).
     private struct ReviewRow: Identifiable {
         let name: String, platform: String?, version: String, state: String
         var id: String { "\(name)-\(platform ?? "")" }
@@ -221,7 +230,7 @@ struct MenuBarPanel: View {
                     }
                 }
             } else if let s = st.reviewState, watch(s) {
-                out.append(.init(name: st.name, platform: nil, version: st.reviewVersion ?? "?", state: s))
+                out.append(.init(name: st.name, platform: st.platform, version: st.reviewVersion ?? "?", state: s))
             }
         }
         return out.sorted { $0.rejected && !$1.rejected }

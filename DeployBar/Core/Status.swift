@@ -26,6 +26,7 @@ enum Status {
         st.team = info.team
         st.localVersion = info.marketingVersion
         st.localBuild = info.buildNumber
+        st.platform = info.platform.rawValue
         st.shots = StorePublish.shotReport(app.path, platform: info.platform, locales: r.locales,
                                            padOnly: DeployPrep.padOnly(r, info: info))
         st.locales = r.locales
