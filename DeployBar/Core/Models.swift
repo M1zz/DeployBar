@@ -49,6 +49,14 @@ struct ResolvedApp {
 // 한 앱이 둘 이상이면(deploy.env 의 PLATFORM=ios,visionos) 배포가 플랫폼마다 한 바퀴씩 돈다 (Store+Deploy).
 enum Platform: String, CaseIterable {
     case iOS, macOS, visionOS
+    /// 좁은 자리에서 글자 대신 쓰는 그림 (SF Symbols)
+    var symbol: String {
+        switch self {
+        case .iOS: return "iphone"
+        case .macOS: return "macbook"
+        case .visionOS: return "vision.pro"
+        }
+    }
     var destination: String {
         switch self {
         case .iOS: return "generic/platform=iOS"

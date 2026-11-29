@@ -37,11 +37,11 @@ struct MenuBarPanel: View {
             } else {
                 if let last = store.job {
                     if let err = last.failure {
-                        stoppedBanner("\(stoppedPlace(last, app: err.app)) · \(err.stage) 에서 멈췄습니다", err.title)
+                        stoppedBanner(stoppedPlace(last, app: err.app) + Text(" · \(err.stage) 에서 멈췄습니다"), err.title)
                     } else if case .incomplete(let why)? = last.verdict {
-                        stoppedBanner("\(stoppedPlace(last, app: nil)) · 심사에 내지 못했습니다", why)
+                        stoppedBanner(stoppedPlace(last, app: nil) + Text(" · 심사에 내지 못했습니다"), why)
                     } else if case .failed(let why)? = last.verdict {
-                        stoppedBanner("\(stoppedPlace(last, app: nil)) · 멈췄습니다", why)
+                        stoppedBanner(stoppedPlace(last, app: nil) + Text(" · 멈췄습니다"), why)
                     }
                 }
                 idleSection
@@ -104,21 +104,29 @@ struct MenuBarPanel: View {
     // 마지막 배포가 깨진 채로 끝났으면 그건 알고 있어야 한다.
     // 진행 화면은 사라져도 실패 사실은 남긴다 — 다음에 열었을 때 아무 일 없었던 듯하면 안 된다.
     /// 멈춘 곳의 이름 — "앱 · 플랫폼". 여러 바퀴를 돈 배포는 멈춘 바퀴의 이름을, 한 바퀴짜리는 그 앱의 플랫폼을 붙인다.
-    private func stoppedPlace(_ job: Job, app: String?) -> String {
-        if let q = job.queue.first(where: { $0.state == .failed || $0.state == .incomplete }) { return q.label }
-        guard let app else { return job.title }
-        guard let p = store.statuses.first(where: { $0.name == app })?.platform else { return app }
-        return "\(app) · \(p)"
+    private func stoppedPlace(_ job: Job, app: String?) -> Text {
+        if let q = job.queue.first(where: { $0.state == .failed || $0.state == .incomplete }) {
+            // 바퀴 이름은 "앱 · iOS" — 끝의 플랫폼을 그림으로 바꾼다
+            let parts = q.label.components(separatedBy: " · ")
+            if parts.count > 1, let p = parts.last.flatMap(Platform.init(rawValue:)) {
+                return Text(parts.dropLast().joined(separator: " · ") + " ") + Text(Image(systemName: p.symbol))
+            }
+            return Text(q.label)
+        }
+        guard let app else { return Text(job.title) }
+        guard let p = store.statuses.first(where: { $0.name == app })?.platform.flatMap(Platform.init(rawValue:))
+        else { return Text(app) }
+        return Text(app + " ") + Text(Image(systemName: p.symbol))
     }
 
     // 미완(올라갔지만 심사에 못 냄)도 같은 자리에 — 메뉴바의 ⚠ 가 무엇을 가리키는지 여기서 보여야 한다.
-    @ViewBuilder private func stoppedBanner(_ title: String, _ why: String) -> some View {
+    @ViewBuilder private func stoppedBanner(_ title: Text, _ why: String) -> some View {
         Button { open("log") } label: {
             HStack(spacing: 7) {
                 Image(systemName: "exclamationmark.octagon.fill")
                     .font(.caption).foregroundStyle(.orange)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.caption.weight(.medium)).lineLimit(1)
+                    title.font(.caption.weight(.medium)).lineLimit(1)
                     Text(why).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -154,7 +162,12 @@ struct MenuBarPanel: View {
                         Circle().fill(r.color).frame(width: 6, height: 6)
                         Text(r.name).font(.caption.weight(.medium)).lineLimit(1)
                         if let p = r.platform {
-                            Text(p).font(.caption2).foregroundStyle(.tertiary)
+                            // 글자("macOS")보다 그림이 한눈에 갈린다. 모르는 이름이면 글자 그대로.
+                            if let sym = Platform(rawValue: p)?.symbol {
+                                Image(systemName: sym).font(.caption2).foregroundStyle(.secondary).help(p)
+                            } else {
+                                Text(p).font(.caption2).foregroundStyle(.tertiary)
+                            }
                         }
                         Text("v\(r.version)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
                         Spacer(minLength: 4)
