@@ -19,10 +19,21 @@ struct DeploySchedule {
     /// 2주 배포를 정한 뒤 첫 주기 — 그 전 주기의 '놓침' 은 따라잡지 않는다
     private static let firstCycle = cal.date(byAdding: .day, value: cycleDays, to: anchor)!
 
+    /// 허브는 샌드박스 앱이라 설정이 컨테이너 안에 있다. 다른 앱이 CFPreferences · UserDefaults(suiteName:) 로 물으면
+    /// 컨테이너 밖(~/Library/Preferences)을 봐서 **아무것도 안 나온다** — 처음에 그렇게 읽어 일정이 통째로 비었다.
+    /// `defaults` 명령은 컨테이너까지 찾아 주므로 배포 날 스크립트(deploy-day.sh)와 같은 길로 읽는다.
     static func load() -> DeploySchedule {
-        let domain = "com.Ysoup.FeedbackHubViewer" as CFString
-        CFPreferencesAppSynchronize(domain)   // 허브가 방금 옮긴 자리도 읽히게
-        guard let raw = CFPreferencesCopyAppValue("deploy-calendar-daily" as CFString, domain) as? String else { return .init() }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
+        p.arguments = ["export", "com.Ysoup.FeedbackHubViewer", "-"]
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return .init() }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let raw = plist["deploy-calendar-daily"] as? String else { return .init() }
         var out: [String: Int] = [:]
         for line in raw.split(separator: "\n") {
             let parts = line.split(separator: "\t", maxSplits: 1)
