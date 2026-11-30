@@ -49,6 +49,7 @@
 		AB8666BDB17FBBE8229F42BB /* StatusChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C12FC724FA840EF3C06E16 /* StatusChange.swift */; };
 		B0741096AFD7607CE5AD42E9 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EF2112119180659331C2054 /* Config.swift */; };
 		B507BC22DAB75EFA9EAF8CB8 /* MarketingDoc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0609F05F78932DEFAB199486 /* MarketingDoc.swift */; };
+		B5A859B273C75620DECBCEE9 /* DeploySchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CCB86503D3944BF730366A /* DeploySchedule.swift */; };
 		B7E3401B6D8723EFD0C8952F /* ASCClient+Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = F196B888DEF40AB4CE0C68EF /* ASCClient+Store.swift */; };
 		BBF0DD2EF2370A8936884F8C /* DevHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 600E94DA6AEECFBF701B79B7 /* DevHandoff.swift */; };
 		BE11CA6F59E2DED6F0882052 /* GitSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0715E9C60F3E726E17B41401 /* GitSync.swift */; };
@@ -89,6 +90,7 @@
 		2682C393B3944D18F64D114C /* DeployProgressPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeployProgressPanel.swift; sourceTree = "<group>"; };
 		29DFDF16764DC73D25168464 /* Store+Remote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Remote.swift"; sourceTree = "<group>"; };
 		2E84E2C115C59E8BF29DA44E /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
+		34CCB86503D3944BF730366A /* DeploySchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeploySchedule.swift; sourceTree = "<group>"; };
 		36C4E9821C1904EC4156A7E9 /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
 		38597888E635324CD29D2333 /* MenuBarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanel.swift; sourceTree = "<group>"; };
 		3A81893B64F9BF7E01870AEE /* Store+Deploy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Deploy.swift"; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 				1EF2112119180659331C2054 /* Config.swift */,
 				3AB5A3E1CEDA622000143B89 /* DeployError.swift */,
 				4CF611CBBA4B443D645B90B0 /* DeployProgress.swift */,
+				34CCB86503D3944BF730366A /* DeploySchedule.swift */,
 				600E94DA6AEECFBF701B79B7 /* DevHandoff.swift */,
 				A374A6AA5C657BDAE55BFDA7 /* GitInfo.swift */,
 				0715E9C60F3E726E17B41401 /* GitSync.swift */,
@@ -359,6 +362,7 @@
 				D4BDEDA68868D12827BB0486 /* DeployPrep.swift in Sources */,
 				FD6742723D35E3A20487AD5D /* DeployProgress.swift in Sources */,
 				344CC6E35B133E3C4585C065 /* DeployProgressPanel.swift in Sources */,
+				B5A859B273C75620DECBCEE9 /* DeploySchedule.swift in Sources */,
 				E04B6E4057BE44F914934CD9 /* Deployer.swift in Sources */,
 				BBF0DD2EF2370A8936884F8C /* DevHandoff.swift in Sources */,
 				72111E611219448617778907 /* GitInfo.swift in Sources */,

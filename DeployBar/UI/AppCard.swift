@@ -325,6 +325,16 @@ struct AppCard: View {
             .help(status.lastDeployAt.map { "마지막 배포 \(Self.stamp.string(from: $0))\(status.lastDeployLabel.map { " · \($0)" } ?? "")\(status.commitsSinceDeploy > 0 ? "\n그 뒤 앱에 들어가는 커밋 \(status.commitsSinceDeploy)개" : "")" }
                   ?? "이 Mac 의 DeployBar 로 배포한 기록(deploy-* 태그)이 없습니다")
 
+            // 다음 배포 날 — 허브 캘린더가 정한 자리. 일정에 없는 앱은 그리지 않는다.
+            if let due = status.due(in: store.schedule) {
+                Label("\(DeploySchedule.label(due)) 배포", systemImage: "calendar")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(due.tonight ? Color.orange : Color.secondary)
+                    .help(due.tonight ? "오늘 \(DeploySchedule.hourLabel)에 자동으로 나갑니다 (바뀐 게 없으면 건너뜁니다)"
+                                      : "허브 배포 캘린더가 정한 날 — \(DeploySchedule.hourLabel)에 자동으로 나갑니다")
+            }
+
             // 다 갖춘 갈래는 그리지 않는다 — 아이콘만 늘어서면 무엇인지 마우스를 올려 봐야 안다.
             // 빈 곳만 글자로 이름을 붙여 보이면, 이 줄은 곧 '남은 일' 목록이 된다.
             let open = glances.filter { $0.level != .ok }

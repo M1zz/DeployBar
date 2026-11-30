@@ -271,6 +271,7 @@ final class Store: ObservableObject {
         if fresh { AppRepo.clearCache() }
 
         fixResult.removeAll()   // 지난 '자동 설정' 결과 메시지는 새로 조회할 때 지운다
+        schedule = DeploySchedule.load()
         let apps = AppRepo.registry()
         // 새로 생긴 앱도 카드에서 버튼이 뜨도록 경로→앱 캐시를 여기서 갱신한다
         appsByPath = Dictionary(apps.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
@@ -403,6 +404,9 @@ final class Store: ObservableObject {
     @Published var focusFilter: AppFilter?
 
     @Published var notices: [StatusChange.Event] = []
+
+    /// 허브가 정한 배포 날. 새로 조회할 때마다 다시 읽는다 (DeploySchedule 주석 참고).
+    @Published var schedule = DeploySchedule.load()
 
     /// 사람이 손대야 풀리는 일의 수 — 메뉴바 아이콘 옆 ⚠ 숫자.
     /// 돌려받은 심사(플랫폼마다 하나)와, 멈추거나 심사에 못 낸 마지막 배포.

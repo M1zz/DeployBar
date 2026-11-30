@@ -154,6 +154,14 @@ struct MenuBarPanel: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
 
+            if !tonight.isEmpty || !tomorrow.isEmpty {
+                Divider()
+                sectionTitle("배포 일정")
+                if !tonight.isEmpty { scheduleRow("오늘 \(DeploySchedule.hourLabel)", tonight, .orange) }
+                if !tomorrow.isEmpty { scheduleRow("내일", tomorrow, .secondary) }
+                Spacer().frame(height: 6)
+            }
+
             if !reviewRows.isEmpty {
                 Divider()
                 sectionTitle("심사")
@@ -216,6 +224,26 @@ struct MenuBarPanel: View {
         }
         .buttonStyle(.plain)
         .help("콘솔에서 \(f.label) 앱만 보기")
+    }
+
+    // 배포는 허브 캘린더가 정한 날 밤에 저절로 나간다 — 여기서는 "오늘 밤 무엇이 나가나" 만 미리 보인다.
+    private var tonight: [String] {
+        store.statuses.filter { $0.due(in: store.schedule)?.tonight == true }.map(\.name)
+    }
+    private var tomorrow: [String] {
+        store.statuses.filter {
+            if case .on(let d)? = $0.due(in: store.schedule) { return Calendar.current.isDateInTomorrow(d) }
+            return false
+        }.map(\.name)
+    }
+    private func scheduleRow(_ when: String, _ names: [String], _ color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Text(when).font(.caption2.weight(.semibold)).foregroundStyle(color)
+                .frame(width: 62, alignment: .leading)
+            Text(names.joined(separator: " · ")).font(.caption).lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 3)
     }
 
     private func sectionTitle(_ t: String) -> some View {
