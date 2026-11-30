@@ -154,11 +154,19 @@ struct MenuBarPanel: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
 
-            if !tonight.isEmpty || !tomorrow.isEmpty {
+            if !upcoming.isEmpty {
                 Divider()
                 sectionTitle("배포 일정")
-                if !tonight.isEmpty { scheduleRow("오늘 \(DeploySchedule.hourLabel)", tonight, .orange) }
-                if !tomorrow.isEmpty { scheduleRow("내일", tomorrow, .secondary) }
+                ForEach(upcoming) { d in
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Text(d.title).font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(d.isToday ? Color.orange : Color.secondary)
+                            .frame(width: 66, alignment: .leading)
+                        Text(d.apps.map(\.name).joined(separator: " · ")).font(.caption).lineLimit(2)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 3)
+                }
                 Spacer().frame(height: 6)
             }
 
@@ -226,24 +234,12 @@ struct MenuBarPanel: View {
         .help("콘솔에서 \(f.label) 앱만 보기")
     }
 
-    // 배포는 허브 캘린더가 정한 날 밤에 저절로 나간다 — 여기서는 "오늘 밤 무엇이 나가나" 만 미리 보인다.
-    private var tonight: [String] {
-        store.statuses.filter { $0.due(in: store.schedule)?.tonight == true }.map(\.name)
-    }
-    private var tomorrow: [String] {
-        store.statuses.filter {
-            if case .on(let d)? = $0.due(in: store.schedule) { return Calendar.current.isDateInTomorrow(d) }
-            return false
-        }.map(\.name)
-    }
-    private func scheduleRow(_ when: String, _ names: [String], _ color: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Text(when).font(.caption2.weight(.semibold)).foregroundStyle(color)
-                .frame(width: 62, alignment: .leading)
-            Text(names.joined(separator: " · ")).font(.caption).lineLimit(2)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12).padding(.vertical, 3)
+    // 배포는 허브 캘린더가 정한 날 밤에 저절로 나간다 — 여기서는 앞으로 한 주 동안 무엇이 언제 나가는지 미리 보인다.
+    // 그 뒤의 날과 일정 없는 앱은 콘솔의 몫이다 (콘솔 목록이 같은 묶음으로 전부 보인다).
+    private var upcoming: [DeploySchedule.Day] {
+        let cal = Calendar.current
+        let end = cal.date(byAdding: .day, value: 7, to: cal.startOfDay(for: Date()))!
+        return store.schedule.days(store.statuses).filter { $0.day.map { $0 < end } ?? false }
     }
 
     private func sectionTitle(_ t: String) -> some View {
@@ -309,8 +305,17 @@ struct MenuBarPanel: View {
     }
 
     // 메뉴바에서 연 창은 다른 앱 뒤에 숨어 열린다 — 눌렀는데 아무 일도 안 일어난 것처럼 보인다
+    //
+    // 콘솔은 WindowGroup 이라 openWindow 가 부를 때마다 **새 창**을 만든다. 이미 열린 콘솔 옆에 조금씩 밀린
+    // 창이 하나씩 더 생겨 화면 아래로 잘려 나갔다 — 열려 있으면 그 창을 앞으로 가져오기만 한다.
     private func open(_ id: String) {
-        openWindow(id: id)
+        if id == "dashboard",
+           let w = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("dashboard") == true }) {
+            if w.isMiniaturized { w.deminiaturize(nil) }
+            w.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow(id: id)
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 

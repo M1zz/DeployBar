@@ -81,6 +81,38 @@ struct DeploySchedule {
     }
 }
 
+extension DeploySchedule {
+    /// 배포 날 하나에 묶인 앱들
+    struct Day: Identifiable {
+        let day: Date?          // nil = 허브 캘린더에 없는 앱
+        var apps: [AppStatus]
+        var id: Date { day ?? .distantFuture }
+        var isToday: Bool { day.map(Calendar.current.isDateInToday) ?? false }
+        /// "오늘 밤 10시" · "내일" · "12/5 (금)" · "일정 없음"
+        var title: String {
+            guard let day else { return "일정 없음" }
+            return isToday ? "오늘 \(DeploySchedule.hourLabel)" : DeploySchedule.label(.on(day))
+        }
+    }
+
+    /// 앱들을 배포 날로 묶는다 — 가까운 날부터. 오늘 자리와 놓친 날(오늘 밤 함께 나감)은 한 묶음이고,
+    /// 일정에 없는 앱은 맨 아래. 묶음 안의 순서는 받은 순서 그대로다. 콘솔 목록과 메뉴바가 같은 묶음을 쓴다.
+    func days(_ statuses: [AppStatus], now: Date = Date()) -> [Day] {
+        let today = Calendar.current.startOfDay(for: now)
+        var byDay: [Date?: [AppStatus]] = [:]
+        for st in statuses {
+            let day: Date?
+            switch st.due(in: self, now: now) {
+            case .today?, .catchUp?: day = today
+            case .on(let d)?: day = d
+            case nil: day = nil
+            }
+            byDay[day, default: []].append(st)
+        }
+        return byDay.map { Day(day: $0.key, apps: $0.value) }.sorted { $0.id < $1.id }
+    }
+}
+
 extension AppStatus {
     func due(in schedule: DeploySchedule, now: Date = Date()) -> DeploySchedule.Due? {
         schedule.due(bundleId: bundleId, lastDeploy: lastDeployAt, inReview: inReview, now: now)
