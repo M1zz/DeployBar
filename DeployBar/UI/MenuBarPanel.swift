@@ -158,11 +158,14 @@ struct MenuBarPanel: View {
                 Divider()
                 sectionTitle("배포 일정")
                 ForEach(upcoming) { d in
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    HStack(spacing: 7) {
                         Text(d.title).font(.caption2.weight(.semibold).monospacedDigit())
                             .foregroundStyle(d.isToday ? Color.orange : Color.secondary)
                             .frame(width: 66, alignment: .leading)
-                        Text(d.apps.map(\.name).joined(separator: " · ")).font(.caption).lineLimit(2)
+                        // 이름을 늘어놓으면 하루 다섯 앱에 두 줄이 넘친다 — 아이콘은 한 줄에 다 들어가고 더 빨리 읽힌다.
+                        HStack(spacing: 4) {
+                            ForEach(d.apps) { AppIconView(status: $0, size: 20) }
+                        }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 3)

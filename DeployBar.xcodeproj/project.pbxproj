@@ -39,6 +39,7 @@
 		8121DFBF37A0473044A52A77 /* ASCClient+Previews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26056B26D4307AF6DA11C1AF /* ASCClient+Previews.swift */; };
 		88C85FD970D7F18B3CD99D20 /* AIWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81D14090645E0BA65317ADC /* AIWriter.swift */; };
 		8B6C7BD79649DACA64C39BA6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3E5F85FD64836F461F8CE1 /* ContentView.swift */; };
+		95081B8AF4EDA34950A64B45 /* AppIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBC79E06DB284C62C6002E98 /* AppIcons.swift */; };
 		95D54842D7ECA854A99E7423 /* SummaryBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E71F6A377D91ECEB9DE3C00 /* SummaryBar.swift */; };
 		9CC9759E97A07806568DE0A8 /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E84E2C115C59E8BF29DA44E /* Clipboard.swift */; };
 		9D6B47AD830421FC55BF43F6 /* CLI+Marketing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B30DB84342F253FFFFD1893 /* CLI+Marketing.swift */; };
@@ -142,6 +143,7 @@
 		EF0A178D9B14B29740E924E4 /* Status.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Status.swift; sourceTree = "<group>"; };
 		F196B888DEF40AB4CE0C68EF /* ASCClient+Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ASCClient+Store.swift"; sourceTree = "<group>"; };
 		F20B29C4108A3C3EACA4C831 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		FBC79E06DB284C62C6002E98 /* AppIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcons.swift; sourceTree = "<group>"; };
 		FF2031292F4200301117DF4A /* ReleaseNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -211,6 +213,7 @@
 		D0B23C9BD3D2E15EC6C0DA7E /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				FBC79E06DB284C62C6002E98 /* AppIcons.swift */,
 				EDBF5BD1DAEF52D3A9F51A47 /* AppRepo.swift */,
 				2E84E2C115C59E8BF29DA44E /* Clipboard.swift */,
 				1EF2112119180659331C2054 /* Config.swift */,
@@ -350,6 +353,7 @@
 				66342B21D45D2D032AF851BD /* AppCard.swift in Sources */,
 				A7462A956A865CB35BB32265 /* AppEvent.swift in Sources */,
 				CA9193EADEA8F8B1452EED9F /* AppFilter.swift in Sources */,
+				95081B8AF4EDA34950A64B45 /* AppIcons.swift in Sources */,
 				7EAEEF7C6B8714A6D27C6EBD /* AppRepo.swift in Sources */,
 				9D6B47AD830421FC55BF43F6 /* CLI+Marketing.swift in Sources */,
 				4A7D12F5D01F7FF3AB3BB6B7 /* CLI+Remote.swift in Sources */,

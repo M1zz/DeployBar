@@ -298,6 +298,7 @@ final class Store: ObservableObject {
         announce(pullEvents(working) + StatusChange.events(from: before, to: working))
 
         if let data = try? JSONEncoder().encode(working) { try? data.write(to: Self.cacheURL) }
+        await AppIcons.shared.resolve(working)   // 새로 생긴 앱의 아이콘
     }
 
     // 앱 하나만 다시 조회한다.
@@ -374,6 +375,7 @@ final class Store: ObservableObject {
         skipped = AppRepo.skipped()
         loadNotices()
         listenForRemote()
+        Task { await AppIcons.shared.resolve(statuses) }   // 지난 조회 결과만으로도 아이콘은 바로 구한다
     }
 
     /// 원격에서 코드를 받아왔으면 그 사실을 먼저 말한다.
