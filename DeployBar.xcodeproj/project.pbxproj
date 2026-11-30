@@ -52,6 +52,7 @@
 		B507BC22DAB75EFA9EAF8CB8 /* MarketingDoc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0609F05F78932DEFAB199486 /* MarketingDoc.swift */; };
 		B5A859B273C75620DECBCEE9 /* DeploySchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CCB86503D3944BF730366A /* DeploySchedule.swift */; };
 		B7E3401B6D8723EFD0C8952F /* ASCClient+Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = F196B888DEF40AB4CE0C68EF /* ASCClient+Store.swift */; };
+		B98EE529E70A47B358A5180B /* CLI+Preversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */; };
 		BBF0DD2EF2370A8936884F8C /* DevHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 600E94DA6AEECFBF701B79B7 /* DevHandoff.swift */; };
 		BE11CA6F59E2DED6F0882052 /* GitSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0715E9C60F3E726E17B41401 /* GitSync.swift */; };
 		BF18BE15DFB92E195D89AB53 /* DeployError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB5A3E1CEDA622000143B89 /* DeployError.swift */; };
@@ -118,6 +119,7 @@
 		7E4FC0E414301AA4BBB5C5E2 /* ReadinessChecklist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadinessChecklist.swift; sourceTree = "<group>"; };
 		88832858FCD6E9B821A392A6 /* Nomination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nomination.swift; sourceTree = "<group>"; };
 		88BC5421454848BF453EAA81 /* Deployer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deployer.swift; sourceTree = "<group>"; };
+		94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+Preversion.swift"; sourceTree = "<group>"; };
 		A374A6AA5C657BDAE55BFDA7 /* GitInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitInfo.swift; sourceTree = "<group>"; };
 		A4C12FC724FA840EF3C06E16 /* StatusChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusChange.swift; sourceTree = "<group>"; };
 		AC4D5228C69A5DD4DC81D7DE /* Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shell.swift; sourceTree = "<group>"; };
@@ -242,6 +244,7 @@
 				CB9D4EBA17ACC04E8F2C9252 /* Assets.xcassets */,
 				D851284B3138512FDF6EF157 /* CLI.swift */,
 				0B30DB84342F253FFFFD1893 /* CLI+Marketing.swift */,
+				94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */,
 				B036C74DA5417D2C3B92B7EC /* CLI+Remote.swift */,
 				D0B23C9BD3D2E15EC6C0DA7E /* Core */,
 				296636BDD8317D5EB171DCEC /* Services */,
@@ -356,6 +359,7 @@
 				95081B8AF4EDA34950A64B45 /* AppIcons.swift in Sources */,
 				7EAEEF7C6B8714A6D27C6EBD /* AppRepo.swift in Sources */,
 				9D6B47AD830421FC55BF43F6 /* CLI+Marketing.swift in Sources */,
+				B98EE529E70A47B358A5180B /* CLI+Preversion.swift in Sources */,
 				4A7D12F5D01F7FF3AB3BB6B7 /* CLI+Remote.swift in Sources */,
 				D2C74952362425B60D734D5C /* CLI.swift in Sources */,
 				C24B20F9E4AD7FE9BBA24823 /* ChangeBanner.swift in Sources */,

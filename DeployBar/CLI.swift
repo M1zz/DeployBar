@@ -88,12 +88,12 @@ enum CLI {
         "--ready", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
         "--dsym", "--platform",
         "--a11y", "--selftest-a11y",
-    ]).union(marketingFlags)
+    ]).union(marketingFlags).union(preversionFlags)
 
     static func runIfRequested() {
     let args = CommandLine.arguments.dropFirst()
     if args.contains("--help") || args.contains("-h") {
-        print(usage + marketingUsage); exit(0)
+        print(usage + preversionUsage + marketingUsage); exit(0)
     }
     if let unknown = args.first(where: { $0.hasPrefix("--") && !known.contains($0) }) {
         FileHandle.standardError.write(Data("모르는 명령입니다: \(unknown)\n\n\(usage)\n".utf8))
@@ -109,6 +109,7 @@ enum CLI {
     }
     // 마케팅 칸 — `--ppo <앱> --status` 처럼 다른 명령 이름(--status · --check · --submit)을 같이 쓰므로 가장 먼저
     runMarketingIfRequested()
+    runPreversionIfRequested()
     // 헤드리스 상태 조회 (테스트/CLI 용): DeployBar --status
     if CommandLine.arguments.contains("--status") {
         let sem = DispatchSemaphore(value: 0)
