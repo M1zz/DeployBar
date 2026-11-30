@@ -17,6 +17,34 @@ struct ContentView: View {
         return store.statuses.filter(f.matches)
     }
 
+    /// 배포 날 하나에 묶인 앱들. 배포가 일정대로 나가니, 목록도 "언제 나가나" 로 읽는다.
+    private struct DayGroup: Identifiable {
+        let day: Date?          // nil = 허브 캘린더에 없는 앱
+        var apps: [AppStatus]
+        var id: Date { day ?? .distantFuture }
+    }
+    /// 가까운 배포 날부터. 오늘 자리와 놓친 날(오늘 밤 함께 나감)은 한 묶음이고, 일정에 없는 앱은 맨 아래.
+    /// 묶음 안의 순서는 정해 둔 배포 순서 그대로다.
+    private var groups: [DayGroup] {
+        let today = Calendar.current.startOfDay(for: Date())
+        var byDay: [Date?: [AppStatus]] = [:]
+        for st in visible {
+            let day: Date?
+            switch st.due(in: store.schedule) {
+            case .today?, .catchUp?: day = today
+            case .on(let d)?: day = d
+            case nil: day = nil
+            }
+            byDay[day, default: []].append(st)
+        }
+        return byDay.map { DayGroup(day: $0.key, apps: $0.value) }.sorted { $0.id < $1.id }
+    }
+    private func title(_ g: DayGroup) -> String {
+        guard let day = g.day else { return "일정 없음" }
+        let label = DeploySchedule.label(.on(day))
+        return Calendar.current.isDateInToday(day) ? "오늘 \(DeploySchedule.hourLabel)" : label
+    }
+
     /// '전체 배포' 에서 몇 번째로 나가는지 (배포 가능한 앱만 번호를 받는다)
     private var deployOrder: [String: Int] {
         var out: [String: Int] = [:]
@@ -112,10 +140,19 @@ struct ContentView: View {
                             }
                             .frame(maxWidth: .infinity).padding(.vertical, 40)
                         }
-                        ForEach(visible) { st in
-                            AppCard(status: st,
-                                    openLog: { openWindow(id: "log") },
-                                    openNotes: { openWindow(id: "notes") })
+                        ForEach(groups) { g in
+                            HStack(spacing: 6) {
+                                Text(title(g)).font(.caption.weight(.semibold))
+                                    .foregroundStyle(g.day.map(Calendar.current.isDateInToday) == true ? Color.orange : Color.secondary)
+                                Text("\(g.apps.count)").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 4).padding(.top, 6)
+                            ForEach(g.apps) { st in
+                                AppCard(status: st,
+                                        openLog: { openWindow(id: "log") },
+                                        openNotes: { openWindow(id: "notes") })
+                            }
                         }
                     }
                     .padding(8)

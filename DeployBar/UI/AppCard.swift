@@ -325,14 +325,13 @@ struct AppCard: View {
             .help(status.lastDeployAt.map { "마지막 배포 \(Self.stamp.string(from: $0))\(status.lastDeployLabel.map { " · \($0)" } ?? "")\(status.commitsSinceDeploy > 0 ? "\n그 뒤 앱에 들어가는 커밋 \(status.commitsSinceDeploy)개" : "")" }
                   ?? "이 Mac 의 DeployBar 로 배포한 기록(deploy-* 태그)이 없습니다")
 
-            // 다음 배포 날 — 허브 캘린더가 정한 자리. 일정에 없는 앱은 그리지 않는다.
-            if let due = status.due(in: store.schedule) {
-                Label("\(DeploySchedule.label(due)) 배포", systemImage: "calendar")
+            // 배포 날은 목록의 묶음 제목이 말한다. 카드는 묶음만으로 알 수 없는 것 — 날을 놓쳐 오늘 함께 나가는 앱 — 만 적는다.
+            if status.due(in: store.schedule) == .catchUp {
+                Label("놓친 날", systemImage: "calendar.badge.exclamationmark")
                     .labelStyle(.titleAndIcon)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(due.tonight ? Color.orange : Color.secondary)
-                    .help(due.tonight ? "오늘 \(DeploySchedule.hourLabel)에 자동으로 나갑니다 (바뀐 게 없으면 건너뜁니다)"
-                                      : "허브 배포 캘린더가 정한 날 — \(DeploySchedule.hourLabel)에 자동으로 나갑니다")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .help("이번 주기의 배포 날에 나가지 못했습니다 — 오늘 \(DeploySchedule.hourLabel)에 함께 나갑니다")
             }
 
             // 다 갖춘 갈래는 그리지 않는다 — 아이콘만 늘어서면 무엇인지 마우스를 올려 봐야 안다.
