@@ -122,12 +122,15 @@ extension Store {
             }
             // 버튼과 같은 규칙: 막힌 게 있으면 안 된다. 단 '올릴 변경 없음' 하나뿐이고 버전을 올리라고 했으면
             // 그건 [버전 올리기] 를 누른 것과 같다 — 버전을 올리는 것 자체가 올릴 것이다.
-            let blockers = st.readiness.blockers.filter { !(bump != nil && $0.key == "changes") }
+            // 한 플랫폼만 낼 때 그 플랫폼의 준비 중 버전에 빌드가 비어 있으면 '따라잡을 플랫폼' 이다.
+            // 배포 태그는 앱에 하나라 iOS 가 먼저 나가면 macOS 도 '올릴 변경 없음' 으로 보이지만, macOS 빌드는 아직 없다.
+            let catchUp = only != nil && st.editableHasBuild == false
+            let blockers = st.readiness.blockers.filter { !((bump != nil || catchUp) && $0.key == "changes") }
             if !blockers.isEmpty {
                 let why = blockers.map { "\($0.title)\($0.remedyShort.map { " → \($0)" } ?? "")" }
                 return replyRemote(id, "rejected", "\(st.name) 배포가 막혀 있습니다:\n" + why.map { "  · \($0)" }.joined(separator: "\n"))
             }
-            if !st.deployable && bump == nil {
+            if !st.deployable && bump == nil && !catchUp {
                 return replyRemote(id, "rejected", "\(st.name) — \(st.readiness.headline)")
             }
         }
