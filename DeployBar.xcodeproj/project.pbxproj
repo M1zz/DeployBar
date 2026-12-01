@@ -26,6 +26,7 @@
 		3BAE6D3DD218CD87F2935404 /* StorePublish+Creative.swift in Sources */ = {isa = PBXBuildFile; fileRef = C893A6B13E9C4E77731107EA /* StorePublish+Creative.swift */; };
 		3C33A4C847474083B59E159A /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D33D4B35E9C46D91AD0A7C8 /* App.swift */; };
 		409E6BAAF6DAC213841D3621 /* Store+Fix.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D778E45E4B8A99C150CA81 /* Store+Fix.swift */; };
+		45D2092179F6C8D6291E086F /* PrimaryLocale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4847F2A7E36FFD0E6AB85EE5 /* PrimaryLocale.swift */; };
 		473A5C4B6A8C7BBA2C3420EB /* Readiness.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9EE1D707F414933B0F50390 /* Readiness.swift */; };
 		47BC0F1E84D79021B9086CD2 /* Store+ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C56DBFC16FAA54399A3E620E /* Store+ReleaseNotes.swift */; };
 		4A69BADEE3A0780C7136E4C5 /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2031292F4200301117DF4A /* ReleaseNotes.swift */; };
@@ -42,6 +43,7 @@
 		8B6C7BD79649DACA64C39BA6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3E5F85FD64836F461F8CE1 /* ContentView.swift */; };
 		95081B8AF4EDA34950A64B45 /* AppIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBC79E06DB284C62C6002E98 /* AppIcons.swift */; };
 		95D54842D7ECA854A99E7423 /* SummaryBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E71F6A377D91ECEB9DE3C00 /* SummaryBar.swift */; };
+		9A6498B3F715788269C28AB7 /* CLI+PrimaryLocale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A130C16F42F9D7314E0C0D80 /* CLI+PrimaryLocale.swift */; };
 		9CC9759E97A07806568DE0A8 /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E84E2C115C59E8BF29DA44E /* Clipboard.swift */; };
 		9D6B47AD830421FC55BF43F6 /* CLI+Marketing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B30DB84342F253FFFFD1893 /* CLI+Marketing.swift */; };
 		A7462A956A865CB35BB32265 /* AppEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D181A5B5322EE1B1C5CED197 /* AppEvent.swift */; };
@@ -101,6 +103,7 @@
 		3E55DF12EAD4025F0A9D0BC7 /* ChangeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangeBanner.swift; sourceTree = "<group>"; };
 		3EBBC501FF88B330887E3DD0 /* Locales.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Locales.swift; sourceTree = "<group>"; };
 		46B32FAD046DDDEECB5F82F1 /* ShotPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShotPrompt.swift; sourceTree = "<group>"; };
+		4847F2A7E36FFD0E6AB85EE5 /* PrimaryLocale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrimaryLocale.swift; sourceTree = "<group>"; };
 		49156153C066251C1E8C5F90 /* StorePublish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePublish.swift; sourceTree = "<group>"; };
 		4AB262BB2814990ED93B6B9B /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		4C475F592B99AE48A33769A5 /* GuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideView.swift; sourceTree = "<group>"; };
@@ -121,6 +124,7 @@
 		88832858FCD6E9B821A392A6 /* Nomination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nomination.swift; sourceTree = "<group>"; };
 		88BC5421454848BF453EAA81 /* Deployer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deployer.swift; sourceTree = "<group>"; };
 		94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+Preversion.swift"; sourceTree = "<group>"; };
+		A130C16F42F9D7314E0C0D80 /* CLI+PrimaryLocale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+PrimaryLocale.swift"; sourceTree = "<group>"; };
 		A374A6AA5C657BDAE55BFDA7 /* GitInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitInfo.swift; sourceTree = "<group>"; };
 		A4C12FC724FA840EF3C06E16 /* StatusChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusChange.swift; sourceTree = "<group>"; };
 		AC4D5228C69A5DD4DC81D7DE /* Shell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shell.swift; sourceTree = "<group>"; };
@@ -177,6 +181,7 @@
 				0609F05F78932DEFAB199486 /* MarketingDoc.swift */,
 				88832858FCD6E9B821A392A6 /* Nomination.swift */,
 				CBB6479E21A3BE2BCC8DA4CE /* Notifier.swift */,
+				4847F2A7E36FFD0E6AB85EE5 /* PrimaryLocale.swift */,
 				1D14B5D52222F28208805D87 /* ProductPages.swift */,
 				FF2031292F4200301117DF4A /* ReleaseNotes.swift */,
 				E5EB79973281716559A209B2 /* RepoNotes.swift */,
@@ -248,6 +253,7 @@
 				EEF8B1D569E42A2AF0FB75B3 /* CLI+DeployDay.swift */,
 				0B30DB84342F253FFFFD1893 /* CLI+Marketing.swift */,
 				94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */,
+				A130C16F42F9D7314E0C0D80 /* CLI+PrimaryLocale.swift */,
 				B036C74DA5417D2C3B92B7EC /* CLI+Remote.swift */,
 				D0B23C9BD3D2E15EC6C0DA7E /* Core */,
 				296636BDD8317D5EB171DCEC /* Services */,
@@ -364,6 +370,7 @@
 				18F48B622409ADE6484F6155 /* CLI+DeployDay.swift in Sources */,
 				9D6B47AD830421FC55BF43F6 /* CLI+Marketing.swift in Sources */,
 				B98EE529E70A47B358A5180B /* CLI+Preversion.swift in Sources */,
+				9A6498B3F715788269C28AB7 /* CLI+PrimaryLocale.swift in Sources */,
 				4A7D12F5D01F7FF3AB3BB6B7 /* CLI+Remote.swift in Sources */,
 				D2C74952362425B60D734D5C /* CLI.swift in Sources */,
 				C24B20F9E4AD7FE9BBA24823 /* ChangeBanner.swift in Sources */,
@@ -390,6 +397,7 @@
 				36148CF28DACAEA5519E04FF /* NotesView.swift in Sources */,
 				5BE97B29E7094B091E5BC608 /* Notifier.swift in Sources */,
 				A966D064AE5770E06C75F9D3 /* OrderEditor.swift in Sources */,
+				45D2092179F6C8D6291E086F /* PrimaryLocale.swift in Sources */,
 				EB827A2B056C58B3C0A66127 /* ProductPages.swift in Sources */,
 				473A5C4B6A8C7BBA2C3420EB /* Readiness.swift in Sources */,
 				FC178E1F7E1D1CE28E752B88 /* ReadinessChecklist.swift in Sources */,

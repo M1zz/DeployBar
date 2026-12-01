@@ -631,6 +631,10 @@ enum Deployer {
                 uploadedNote = "반영 실패 — \(msg)"
             }
         }
+        // 기본 언어는 영어(미국) — 애플은 영어 페이지와 영어 스크린샷이 다 있어야 바꿔 준다. 그래서 문구 · 그림 다음에 본다.
+        if lane == .appstore, let id = try? await ASCClient.appId(bundleId: info.bundleId) {
+            onLog(await PrimaryLocale.ensureEnglish(appId: id).line)
+        }
 
         // (2) 그러고도 다시 찍어야 하는가 — 그림이 화면보다 오래됐거나, 아직 한 장도 없거나.
         var state: ASCClient.ShotState?

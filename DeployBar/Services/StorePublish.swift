@@ -312,6 +312,12 @@ enum StorePublish {
 
         // (b) 앱 정보 (이름·부제·개인정보처리방침 URL) — 버전이 아니라 앱에 붙는 값
         guard let appInfo = try await ASCClient.appInfo(appId: appId) else { return }
+        // 앱 정보는 플랫폼끼리 하나다 — iOS 가 심사 대기에 들어가면 잠긴다(HTTP 409 "can not be modified").
+        // 잠긴 채 고치려 들면 같은 앱의 visionOS · macOS 제출까지 막힌다. 다음 버전에서 맞춘다.
+        guard ReleaseNotes.editableStates.contains(appInfo.state) else {
+            report.warnings.append("앱 정보(이름·부제·개인정보처리방침 URL)가 지금 잠겨 있어(\(appInfo.state)) 다음 버전에서 맞춥니다")
+            return
+        }
         var infos = try await ASCClient.infoTexts(appInfoId: appInfo.id)
         // 먼저 앱 정보가 아예 없는 언어를 만든다 (이름이 필수 칸이라 이름을 적은 언어만)
         for (loc, entry) in meta.entries.sorted(by: { $0.key < $1.key }) {
