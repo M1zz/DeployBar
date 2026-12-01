@@ -67,8 +67,9 @@ struct DeploySchedule {
         let start = cal.date(byAdding: .day, value: -inCycle, to: today)!
         let day = cal.date(byAdding: .day, value: slot, to: start)!
         let next = cal.date(byAdding: .day, value: Self.cycleDays, to: day)!
+        // 이번 주기에 이미 나갔으면 일정에서 빠진다 — 자기 날보다 먼저 손으로 냈어도 그날 칸에 남기지 않는다
+        if let lastDeploy, lastDeploy >= start { return .on(next) }
         if day > today { return .on(day) }
-        if let lastDeploy, lastDeploy >= start { return .on(next) }   // 이번 주기에 이미 나갔다
         if day == today { return .today }
         return start >= Self.firstCycle && !inReview ? .catchUp : .on(next)
     }
