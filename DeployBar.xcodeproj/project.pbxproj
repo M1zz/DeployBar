@@ -13,6 +13,7 @@
 		0B3A995605865CD370FD476F /* Scaffold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C45C322FB31451E294A39FB /* Scaffold.swift */; };
 		0B893C7E74E2C6C6006C73CD /* Store+Remote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29DFDF16764DC73D25168464 /* Store+Remote.swift */; };
 		11E323D001E7144BACADDF3E /* RepoNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5EB79973281716559A209B2 /* RepoNotes.swift */; };
+		18F48B622409ADE6484F6155 /* CLI+DeployDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF8B1D569E42A2AF0FB75B3 /* CLI+DeployDay.swift */; };
 		1955033602085126C60BEAB8 /* RunLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D3870570BA7A5EDCE6632BA /* RunLog.swift */; };
 		1A2AD71C3C8D5A309441562B /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5225FCAE223BB17548EEBD8D /* Store.swift */; };
 		1AC8E331711B872E3219C61B /* GuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C475F592B99AE48A33769A5 /* GuideView.swift */; };
@@ -142,6 +143,7 @@
 		E9D778E45E4B8A99C150CA81 /* Store+Fix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Fix.swift"; sourceTree = "<group>"; };
 		EBE760690B10ED4A37047527 /* ASCClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASCClient.swift; sourceTree = "<group>"; };
 		EDBF5BD1DAEF52D3A9F51A47 /* AppRepo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRepo.swift; sourceTree = "<group>"; };
+		EEF8B1D569E42A2AF0FB75B3 /* CLI+DeployDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+DeployDay.swift"; sourceTree = "<group>"; };
 		EF0A178D9B14B29740E924E4 /* Status.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Status.swift; sourceTree = "<group>"; };
 		F196B888DEF40AB4CE0C68EF /* ASCClient+Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ASCClient+Store.swift"; sourceTree = "<group>"; };
 		F20B29C4108A3C3EACA4C831 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -243,6 +245,7 @@
 				4D33D4B35E9C46D91AD0A7C8 /* App.swift */,
 				CB9D4EBA17ACC04E8F2C9252 /* Assets.xcassets */,
 				D851284B3138512FDF6EF157 /* CLI.swift */,
+				EEF8B1D569E42A2AF0FB75B3 /* CLI+DeployDay.swift */,
 				0B30DB84342F253FFFFD1893 /* CLI+Marketing.swift */,
 				94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */,
 				B036C74DA5417D2C3B92B7EC /* CLI+Remote.swift */,
@@ -358,6 +361,7 @@
 				CA9193EADEA8F8B1452EED9F /* AppFilter.swift in Sources */,
 				95081B8AF4EDA34950A64B45 /* AppIcons.swift in Sources */,
 				7EAEEF7C6B8714A6D27C6EBD /* AppRepo.swift in Sources */,
+				18F48B622409ADE6484F6155 /* CLI+DeployDay.swift in Sources */,
 				9D6B47AD830421FC55BF43F6 /* CLI+Marketing.swift in Sources */,
 				B98EE529E70A47B358A5180B /* CLI+Preversion.swift in Sources */,
 				4A7D12F5D01F7FF3AB3BB6B7 /* CLI+Remote.swift in Sources */,
