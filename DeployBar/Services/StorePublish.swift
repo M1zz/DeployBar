@@ -832,6 +832,9 @@ enum StorePublish {
             submissionId = try await ASCClient.createSubmission(appId: appId, platform: info.platform)
             onLog("📮 제출 묶음 생성")
         }
+        if try await ASCClient.ensureAppClipDefaultExperience(appId: appId, versionId: v.id) {
+            onLog("📎 App Clip 기본 경험을 지난 버전에서 복사해 v\(v.versionString) 에 붙였습니다")
+        }
         do {
             try await ASCClient.addVersionToSubmission(submissionId: submissionId, versionId: v.id)
         } catch let e as ASCClient.APIError where e.status == 409 {

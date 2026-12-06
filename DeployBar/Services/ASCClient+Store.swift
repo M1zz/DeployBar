@@ -458,6 +458,46 @@ extension ASCClient {
                           body: try JSONSerialization.data(withJSONObject: payload))
     }
 
+    /// App Clip 이 있는 앱은 버전마다 '기본 App Clip 경험' 이 있어야 묶음에 들어간다.
+    /// 없으면 409 (`appClipDefaultExperience` required) 로 묶음이 비어 제출이 실패한다 — 보내죠가 매번 여기서 멈췄다.
+    /// 지난 버전의 경험을 템플릿으로 복사해 이 버전에 붙인다(웹의 '이전 버전에서 가져오기' 와 같다).
+    /// 붙였으면 true, App Clip 이 없거나 이미 있으면 false.
+    @discardableResult
+    static func ensureAppClipDefaultExperience(appId: String, versionId: String) async throws -> Bool {
+        let clips = (try await api("GET", "/v1/apps/\(appId)/appClips?limit=1")["data"] as? [[String: Any]]) ?? []
+        guard let clipId = clips.first?["id"] as? String else { return false }
+        let mine = try await api("GET", "/v1/appStoreVersions/\(versionId)/relationships/appClipDefaultExperience")
+        if mine["data"] is [String: Any] { return false }
+        // 템플릿: 이 클립의 다른 버전에 붙은 기본 경험 (가장 최근 것이 목록 앞에 온다는 보장이 없어 버전 문자열로 고른다)
+        let list = try await api("GET", "/v1/appClips/\(clipId)/appClipDefaultExperiences?limit=50"
+            + "&include=releaseWithAppStoreVersion&fields[appStoreVersions]=versionString")
+        let versions = Dictionary(uniqueKeysWithValues: ((list["included"] as? [[String: Any]]) ?? []).compactMap { v -> (String, String)? in
+            guard let id = v["id"] as? String,
+                  let s = (v["attributes"] as? [String: Any])?["versionString"] as? String else { return nil }
+            return (id, s)
+        })
+        let candidates = ((list["data"] as? [[String: Any]]) ?? []).compactMap { e -> (id: String, version: String)? in
+            guard let id = e["id"] as? String else { return nil }
+            let rel = ((e["relationships"] as? [String: Any])?["releaseWithAppStoreVersion"] as? [String: Any])?["data"] as? [String: Any]
+            let vid = rel?["id"] as? String
+            if vid == versionId { return nil }
+            return (id, vid.flatMap { versions[$0] } ?? "")
+        }
+        guard let template = candidates.max(by: { $0.version.compare($1.version, options: .numeric) == .orderedAscending }) else {
+            throw APIError(status: 409, body: "App Clip 기본 경험을 복사할 지난 버전이 없습니다 — App Store Connect ▸ 이 버전 ▸ App Clip 에서 한 번 채우세요")
+        }
+        let payload: [String: Any] = ["data": [
+            "type": "appClipDefaultExperiences",
+            "relationships": [
+                "appClip": ["data": ["type": "appClips", "id": clipId]],
+                "releaseWithAppStoreVersion": ["data": ["type": "appStoreVersions", "id": versionId]],
+                "appClipDefaultExperienceTemplate": ["data": ["type": "appClipDefaultExperiences", "id": template.id]],
+            ],
+        ]]
+        _ = try await api("POST", "/v1/appClipDefaultExperiences", body: try JSONSerialization.data(withJSONObject: payload))
+        return true
+    }
+
     /// 제출 버튼. 여기서부터 애플이 본다 — 되돌리려면 심사를 취소해야 한다.
     static func submit(submissionId: String) async throws {
         let payload: [String: Any] = ["data": [
