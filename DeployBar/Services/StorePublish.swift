@@ -225,10 +225,105 @@ enum StorePublish {
             }
         }
 
+        // 5-3) 첫 출시 때만 비어 있는 칸 — 카테고리 · 콘텐츠 권한 · 저작권 · 심사 연락처.
+        //      연령 등급과 같은 때에만 본다 (문구만 올리는 바퀴에서는 건드리지 않는다)
+        if options.ageRating {
+            await fillBlanks(appId: appId, versionId: version.id, meta: meta,
+                             dryRun: options.dryRun, report: &report, onLog: onLog)
+        }
+
         // 6) 우리가 손댈 수 없는 것들을 **확인만** 해서 알려 준다.
         //    여기까지 와서 "제출 버튼이 안 눌린다" 를 웹에서 처음 알게 되면 안 된다.
         if options.manualCheck { await checkManual(app, appId: appId, report: &report) }
         return report
+    }
+
+    // ── 첫 출시 때만 비어 있는 칸 ───────────────────────────────────────
+    // 카테고리 · 콘텐츠 권한 · 저작권 · 심사 연락처. 하나라도 비면 심사 제출이 409 로 막히는데,
+    // 한 번 채우면 다음 버전부터 애플이 이어 주므로 처음 내는 앱에서만 걸린다.
+    //   앱마다 다른 것 → APPSTORE.md 의 `## 카테고리` · `## 콘텐츠 권한` 절 (콘텐츠 권한은 사람의 신고다)
+    //   모든 앱이 같은 것 → 전체 설정(config.env)의 COPYRIGHT · REVIEW_CONTACT_*
+    struct Blank {
+        let name: String
+        /// 채울 값이 없을 때 사람에게 할 말
+        let hint: String
+        /// 값이 있으면 채우는 일. nil 이면 레포 · 설정에 값이 없다.
+        var fill: (() async throws -> Void)?
+    }
+
+    /// 저작권의 `{year}` 는 올해로 바뀐다 — `COPYRIGHT=LEEO {year}`.
+    static func ownerCopyright() -> String? {
+        guard let c = Config.loadEnv(Config.configEnv)["COPYRIGHT"], !c.isEmpty else { return nil }
+        return c.replacingOccurrences(of: "{year}", with: String(Calendar.current.component(.year, from: Date())))
+    }
+
+    /// 심사 연락처 네 칸. 하나라도 없으면 nil — 반만 채우면 여전히 제출이 막힌다.
+    static func ownerContact() -> [String: String]? {
+        let env = Config.loadEnv(Config.configEnv)
+        var out: [String: String] = [:]
+        for (attr, key) in ["contactFirstName": "REVIEW_CONTACT_FIRST_NAME", "contactLastName": "REVIEW_CONTACT_LAST_NAME",
+                            "contactPhone": "REVIEW_CONTACT_PHONE", "contactEmail": "REVIEW_CONTACT_EMAIL"] {
+            guard let v = env[key], !v.isEmpty else { return nil }
+            out[attr] = v
+        }
+        return out
+    }
+
+    static let categoryHint = "기본 카테고리 — APPSTORE.md 에 `## 카테고리` 절을 만들고 한 줄(예: 엔터테인먼트)을 적으세요"
+    static let rightsHint = "콘텐츠 권한 — 남이 만든 음원 · 글꼴 · 그림이 들었는지 사람이 확인해 APPSTORE.md 의 `## 콘텐츠 권한` 절에 '있음' 또는 '없음' 을 적으세요"
+    static let copyrightHint = "저작권 — 전체 설정(config.env)에 `COPYRIGHT=이름 {year}` 를 적으세요"
+    static let contactHint = "심사 연락처 — 전체 설정(config.env)에 REVIEW_CONTACT_FIRST_NAME · _LAST_NAME · _PHONE · _EMAIL 을 적으세요"
+
+    /// 지금 스토어에서 비어 있는 칸만 돌려준다. 조회가 실패한 칸은 비었다고 하지 않는다 — 없는 일을 만들지 않는다.
+    static func blanks(appId: String, versionId: String, meta: StoreMeta.Found?) async -> [Blank] {
+        var out: [Blank] = []
+        if let info = try? await ASCClient.appInfo(appId: appId),
+           (try? await ASCClient.hasPrimaryCategory(appInfoId: info.id)) == false {
+            out.append(Blank(name: "기본 카테고리", hint: categoryHint, fill: meta?.category.map { c in
+                { try await ASCClient.setPrimaryCategory(appInfoId: info.id, category: c) }
+            }))
+        }
+        if (try? await ASCClient.contentRights(appId: appId)) == "" {
+            out.append(Blank(name: "콘텐츠 권한", hint: rightsHint, fill: meta?.contentRights.map { d in
+                { try await ASCClient.setContentRights(appId: appId, declaration: d) }
+            }))
+        }
+        if (try? await ASCClient.copyright(versionId: versionId)) == "" {
+            out.append(Blank(name: "저작권", hint: copyrightHint, fill: ownerCopyright().map { c in
+                { try await ASCClient.setCopyright(versionId: versionId, c) }
+            }))
+        }
+        // 심사 정보가 아예 없으면(nil) 연락처가 빈 것이다. 조회 실패는 여기서 끝낸다
+        let detail: ASCClient.ReviewDetail?
+        do { detail = try await ASCClient.reviewDetail(versionId: versionId) } catch { return out }
+        if detail?.hasContact != true {
+            out.append(Blank(name: "심사 연락처", hint: contactHint, fill: ownerContact().map { c in
+                { try await ASCClient.setReviewDetail(versionId: versionId, existing: detail, attributes: c) }
+            }))
+        }
+        // 계정 없이 '로그인 필요' 만 켜져 있다 — 애플 기본값이 남은 것이다. DeployBar 는 데모 계정을 받지 않으므로 끈다.
+        if let detail, detail.demoBlank {
+            out.append(Blank(name: "'로그인 필요' 끄기", hint: "", fill: {
+                try await ASCClient.setReviewDetail(versionId: versionId, existing: detail,
+                                                    attributes: ["demoAccountRequired": false])
+            }))
+        }
+        return out
+    }
+
+    private static func fillBlanks(appId: String, versionId: String, meta: StoreMeta.Found?, dryRun: Bool,
+                                   report: inout Report, onLog: (String) -> Void) async {
+        for blank in await blanks(appId: appId, versionId: versionId, meta: meta) {
+            guard let fill = blank.fill else { report.manual.append(blank.hint); continue }
+            if dryRun { report.changed.append("\(blank.name) (미리보기)"); continue }
+            do {
+                try await fill()
+                report.changed.append(blank.name)
+                onLog("🧾 \(blank.name) 을(를) 채웠습니다")
+            } catch {
+                report.warnings.append("\(blank.name) 을(를) 채우지 못했습니다 — 웹에서 넣으세요: \(reason(error))")
+            }
+        }
     }
 
     // ── 문구 올리기 ─────────────────────────────────────────────────────
@@ -1021,6 +1116,14 @@ enum StorePublish {
             } else {
                 let line = "연령 등급 설문 — 애플에 하는 내용 신고라 사람이 판단합니다 (전부 '해당 없음' 이면 APPSTORE.md 의 `## 연령 등급` 절에 적어 두면 다음부터 자동)"
                 st.human.append(line); st.blocking.append(line)
+            }
+        }
+        for blank in await blanks(appId: appId, versionId: v.id, meta: repoMeta) {
+            st.gaps.append("\(blank.name) 없음")
+            if blank.fill != nil {
+                st.mine.append("\(blank.name) — [스토어 올리기] 가 채웁니다")
+            } else {
+                st.human.append(blank.hint); st.blocking.append(blank.hint)
             }
         }
         if let wanted = iapProductIds(app.path), !wanted.isEmpty {

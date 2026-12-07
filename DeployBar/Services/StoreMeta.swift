@@ -55,6 +55,10 @@ enum StoreMeta {
         /// `## 심사 메모` 절 — App Store Connect ▸ 앱 심사 정보 ▸ 메모. 언어와 무관한 한 덩어리.
         /// 조건이 있어야 보이는 인앱(올리기 · 졸업가 등)을 심사관이 찾는 길을 여기 적는다.
         var reviewNotes: String?
+        /// `## 카테고리` 절 — 기본 카테고리의 애플 이름(`ENTERTAINMENT`). 처음 내는 앱에서만 쓰인다.
+        var category: String?
+        /// `## 콘텐츠 권한` 절 — 남이 만든 것(음원 · 글꼴 · 그림)이 들었는지. 연령 등급처럼 사람의 신고다.
+        var contentRights: String?
         var locales: [String] { Locales.sorted(Array(entries.keys)) }
     }
 
@@ -90,9 +94,11 @@ enum StoreMeta {
             let path = (dir as NSString).appendingPathComponent(name)
             guard let body = try? String(contentsOfFile: path, encoding: .utf8) else { continue }
             let parsed = parse(body, locales: locales)
-            guard !parsed.entries.isEmpty || parsed.ageRatingNone || parsed.reviewNotes != nil else { continue }
+            guard !parsed.entries.isEmpty || parsed.ageRatingNone || parsed.reviewNotes != nil
+                    || parsed.category != nil || parsed.contentRights != nil else { continue }
             return Found(entries: parsed.entries, source: name, ageRatingNone: parsed.ageRatingNone,
-                         reviewNotes: parsed.reviewNotes)
+                         reviewNotes: parsed.reviewNotes, category: parsed.category,
+                         contentRights: parsed.contentRights)
         }
         return nil
     }
@@ -103,9 +109,12 @@ enum StoreMeta {
     }
 
     private static func parse(_ body: String, locales: [String])
-        -> (entries: [String: Entry], ageRatingNone: Bool, reviewNotes: String?) {
+        -> (entries: [String: Entry], ageRatingNone: Bool, reviewNotes: String?,
+            category: String?, contentRights: String?) {
         var entries: [String: Entry] = [:]
         var ageRatingNone = false
+        var category: String?, contentRights: String?
+        var inCategory = false, inRights = false
         var reviewNotes: String?
         var inReview = false             // `## 심사 메모` 절 — `###` 까지 본문으로 통째로 받는다
 
@@ -124,6 +133,8 @@ enum StoreMeta {
                ["해당없음", "모두없음", "없음", "none"].contains(Locales.normalizeName(text)) {
                 ageRatingNone = true
             }
+            if inCategory { category = category ?? categoryCode(text) }
+            if inRights { contentRights = contentRights ?? contentRightsCode(text) }
             guard let loc = locale, let key = field, !text.isEmpty else { return }
             var e = entries[loc] ?? Entry()
             switch normalizeField(key) {
@@ -148,12 +159,14 @@ enum StoreMeta {
                 field = nil
                 let title = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
                 if isReviewNotesTitle(title) {
-                    inReview = true; locale = nil; inAgeRating = false
+                    inReview = true; locale = nil; inAgeRating = false; inCategory = false; inRights = false
                     continue
                 }
-                inAgeRating = Locales.normalizeName(title).contains("연령")
-                    || title.lowercased().contains("age rating")
-                locale = inAgeRating ? nil : sectionLocale(title, among: locales)
+                let key = Locales.normalizeName(title)
+                inAgeRating = key.contains("연령") || key.contains("agerating")
+                inCategory = key.contains("카테고리") || key.contains("category")
+                inRights = key.contains("콘텐츠권한") || key.contains("contentrights")
+                locale = (inAgeRating || inCategory || inRights) ? nil : sectionLocale(title, among: locales)
             } else if line.hasPrefix("###") && !inReview {
                 flushField()
                 field = String(line.drop { $0 == "#" }).trimmingCharacters(in: .whitespaces)
@@ -162,7 +175,33 @@ enum StoreMeta {
             }
         }
         if inReview { reviewNotes = nonEmpty(clean(buf)) } else { flushField() }
-        return (entries, ageRatingNone, reviewNotes)
+        return (entries, ageRatingNone, reviewNotes, category, contentRights)
+    }
+
+    /// 기본 카테고리. 애플 이름(`ENTERTAINMENT`)이나 App Store Connect 에 보이는 한국어 이름을 받는다.
+    static let categories: [String: String] = [
+        "DEVELOPER_TOOLS": "개발자 도구", "HEALTH_AND_FITNESS": "건강 및 피트니스", "GAMES": "게임",
+        "EDUCATION": "교육", "GRAPHICS_AND_DESIGN": "그래픽 및 디자인", "FINANCE": "금융", "WEATHER": "날씨",
+        "NAVIGATION": "내비게이션", "NEWS": "뉴스", "BOOKS": "도서", "LIFESTYLE": "라이프스타일",
+        "BUSINESS": "비즈니스", "PHOTO_AND_VIDEO": "사진 및 비디오", "PRODUCTIVITY": "생산성",
+        "SOCIAL_NETWORKING": "소셜 네트워킹", "SHOPPING": "쇼핑", "STICKERS": "스티커", "SPORTS": "스포츠",
+        "ENTERTAINMENT": "엔터테인먼트", "TRAVEL": "여행", "UTILITIES": "유틸리티",
+        "FOOD_AND_DRINK": "음식 및 음료", "MUSIC": "음악", "MEDICAL": "의료",
+        "MAGAZINES_AND_NEWSPAPERS": "잡지 및 신문", "REFERENCE": "참고",
+    ]
+
+    static func categoryCode(_ text: String) -> String? {
+        let k = Locales.normalizeName(text)
+        return categories.first { Locales.normalizeName($0.key) == k || Locales.normalizeName($0.value) == k }?.key
+    }
+
+    /// 정확히 "있음" · "없음" 한 줄일 때만 받아들인다 — 설명 글에서 뜻을 짐작해 신고하지 않는다.
+    static func contentRightsCode(_ text: String) -> String? {
+        switch Locales.normalizeName(text) {
+        case "있음", "타사콘텐츠있음", "yes", "usesthirdpartycontent": return "USES_THIRD_PARTY_CONTENT"
+        case "없음", "타사콘텐츠없음", "no", "doesnotusethirdpartycontent": return "DOES_NOT_USE_THIRD_PARTY_CONTENT"
+        default: return nil
+        }
     }
 
     /// `## 심사 메모` · `## App Review Notes` · `## 심사관에게`

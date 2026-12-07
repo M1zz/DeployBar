@@ -255,6 +255,14 @@ enum DeployPrep {
             gap("심사", "연령 등급 — 내용 문항이 전부 '해당 없음' 인지 사람이 확인해 APPSTORE.md `## 연령 등급` 에 적거나 웹에서 답해야 합니다", human: true)
         }
 
+        // 처음 내는 앱에서만 비어 있는 칸. 채울 값이 레포 · 전체 설정에 없으면 배포가 심사 제출에서 막힌다
+        if !store.released {
+            if meta?.category == nil { gap("심사", StorePublish.categoryHint) }
+            if meta?.contentRights == nil { gap("심사", StorePublish.rightsHint, human: true) }
+            if StorePublish.ownerCopyright() == nil { gap("심사", StorePublish.copyrightHint, human: true) }
+            if StorePublish.ownerContact() == nil { gap("심사", StorePublish.contactHint, human: true) }
+        }
+
         // 7) URL 이 실제로 열리나 — 심사자가 누른다
         var urls = Set<String>()
         for e in (meta?.entries.values).map(Array.init) ?? [] {

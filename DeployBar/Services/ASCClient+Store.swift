@@ -148,36 +148,98 @@ extension ASCClient {
                           body: try JSONSerialization.data(withJSONObject: payload))
     }
 
-    // ── 앱 심사 정보 ▸ 메모 ─────────────────────────────────────────────
-    // 버전마다 하나. 연락처·데모 계정도 같은 리소스지만 여기선 메모만 다룬다.
-    struct ReviewDetail { let id: String; let notes: String }
+    // ── 앱 심사 정보 ────────────────────────────────────────────────────
+    // 버전마다 하나. 메모 · 연락처 · 데모 계정이 한 리소스다.
+    struct ReviewDetail {
+        let id: String; let notes: String
+        /// 이름 · 전화 · 이메일이 모두 차 있나. 하나라도 비면 심사 제출이 막힌다.
+        var hasContact = true
+        /// '로그인 필요' 가 켜져 있는데 계정이 비어 있나 — 이것도 제출을 막는다.
+        var demoBlank = false
+    }
     static func reviewDetail(versionId: String) async throws -> ReviewDetail? {
         let j: [String: Any]
         do {
-            j = try await api("GET", "/v1/appStoreVersions/\(versionId)/appStoreReviewDetail"
-                + "?fields[appStoreReviewDetails]=notes")
+            j = try await api("GET", "/v1/appStoreVersions/\(versionId)/appStoreReviewDetail")
         } catch let e as APIError where e.status == 404 { return nil }
         guard let d = j["data"] as? [String: Any], let id = d["id"] as? String else { return nil }
         let a = d["attributes"] as? [String: Any] ?? [:]
-        return ReviewDetail(id: id, notes: a["notes"] as? String ?? "")
+        func filled(_ k: String) -> Bool { !((a[k] as? String) ?? "").isEmpty }
+        return ReviewDetail(
+            id: id, notes: a["notes"] as? String ?? "",
+            hasContact: ["contactFirstName", "contactLastName", "contactPhone", "contactEmail"].allSatisfy(filled),
+            demoBlank: (a["demoAccountRequired"] as? Bool ?? false)
+                && !(filled("demoAccountName") && filled("demoAccountPassword")))
     }
 
-    /// 있으면 고치고, 없으면 만든다.
-    static func setReviewNotes(versionId: String, existing: ReviewDetail?, notes: String) async throws {
+    /// 있으면 고치고, 없으면 만든다. 넘긴 칸만 건드린다.
+    /// 새로 만들 때는 '로그인 필요' 를 끈다 — 애플 기본값이 켜짐이라, 계정 없는 앱이 그대로 두면 제출이 막힌다.
+    static func setReviewDetail(versionId: String, existing: ReviewDetail?, attributes: [String: Any]) async throws {
         if let existing {
             let payload: [String: Any] = ["data": [
-                "type": "appStoreReviewDetails", "id": existing.id, "attributes": ["notes": notes],
+                "type": "appStoreReviewDetails", "id": existing.id, "attributes": attributes,
             ]]
             _ = try await api("PATCH", "/v1/appStoreReviewDetails/\(existing.id)",
                               body: try JSONSerialization.data(withJSONObject: payload))
         } else {
             let payload: [String: Any] = ["data": [
-                "type": "appStoreReviewDetails", "attributes": ["notes": notes],
+                "type": "appStoreReviewDetails",
+                "attributes": attributes.merging(["demoAccountRequired": false]) { mine, _ in mine },
                 "relationships": ["appStoreVersion": ["data": ["type": "appStoreVersions", "id": versionId]]],
             ]]
             _ = try await api("POST", "/v1/appStoreReviewDetails",
                               body: try JSONSerialization.data(withJSONObject: payload))
         }
+    }
+
+    static func setReviewNotes(versionId: String, existing: ReviewDetail?, notes: String) async throws {
+        try await setReviewDetail(versionId: versionId, existing: existing, attributes: ["notes": notes])
+    }
+
+    // ── 첫 출시 때만 비어 있는 칸 ───────────────────────────────────────
+    // 카테고리 · 콘텐츠 권한 · 저작권. 한 번 채우면 다음 버전부터 애플이 이어 준다.
+    // 그래서 처음 내는 앱에서만 걸리고, 비어 있으면 심사 제출이 409 로 막힌다.
+    static func hasPrimaryCategory(appInfoId: String) async throws -> Bool {
+        let j = try await api("GET", "/v1/appInfos/\(appInfoId)?include=primaryCategory&fields[appInfos]=primaryCategory")
+        let rel = (j["data"] as? [String: Any])?["relationships"] as? [String: Any] ?? [:]
+        return (rel["primaryCategory"] as? [String: Any])?["data"] is [String: Any]
+    }
+
+    static func setPrimaryCategory(appInfoId: String, category: String) async throws {
+        let payload: [String: Any] = ["data": [
+            "type": "appInfos", "id": appInfoId,
+            "relationships": ["primaryCategory": ["data": ["type": "appCategories", "id": category]]],
+        ]]
+        _ = try await api("PATCH", "/v1/appInfos/\(appInfoId)",
+                          body: try JSONSerialization.data(withJSONObject: payload))
+    }
+
+    /// 답하지 않았으면 빈 글 (조회 실패와 가르려고 nil 을 쓰지 않는다)
+    static func contentRights(appId: String) async throws -> String {
+        let j = try await api("GET", "/v1/apps/\(appId)?fields[apps]=contentRightsDeclaration")
+        let a = (j["data"] as? [String: Any])?["attributes"] as? [String: Any] ?? [:]
+        return a["contentRightsDeclaration"] as? String ?? ""
+    }
+
+    static func setContentRights(appId: String, declaration: String) async throws {
+        let payload: [String: Any] = ["data": [
+            "type": "apps", "id": appId, "attributes": ["contentRightsDeclaration": declaration],
+        ]]
+        _ = try await api("PATCH", "/v1/apps/\(appId)", body: try JSONSerialization.data(withJSONObject: payload))
+    }
+
+    static func copyright(versionId: String) async throws -> String {
+        let j = try await api("GET", "/v1/appStoreVersions/\(versionId)?fields[appStoreVersions]=copyright")
+        let a = (j["data"] as? [String: Any])?["attributes"] as? [String: Any] ?? [:]
+        return a["copyright"] as? String ?? ""
+    }
+
+    static func setCopyright(versionId: String, _ text: String) async throws {
+        let payload: [String: Any] = ["data": [
+            "type": "appStoreVersions", "id": versionId, "attributes": ["copyright": text],
+        ]]
+        _ = try await api("PATCH", "/v1/appStoreVersions/\(versionId)",
+                          body: try JSONSerialization.data(withJSONObject: payload))
     }
 
     // ── 앱 정보 (이름·부제·개인정보처리방침 URL) ─────────────────────────
@@ -240,41 +302,54 @@ extension ASCClient {
     }
 
     // ── 연령 등급 ───────────────────────────────────────────────────────
-    /// 설문이 하나라도 비어 있으면 심사 제출이 막힌다.
+    // 설문 문항 — 2026-12 에 애플 응답에서 그대로 옮겼다. 정도(없음·드묾·빈번)를 묻는 것과 예/아니요로 묻는 것.
+    static let ageRatingLevels: Set<String> = [
+        "alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
+        "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation",
+        "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
+        "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic",
+    ]
+    static let ageRatingFlags: Set<String> = [
+        "advertising", "ageAssurance", "datingAndRelationships", "gambling", "healthOrWellnessTopics",
+        "lootBox", "messagingAndChat", "parentalControls", "sharedLocation", "socialMedia",
+        "socialMediaAgeRestricted", "unrestrictedWebAccess", "userGeneratedContent",
+    ]
+    /// 답이 아닌 칸 (등급 재정의 · 선택 정보). 비어 있어도 제출된다.
+    static let ageRatingOptional: Set<String> = [
+        "kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
+        "gracRatingClassificationNumber", "developerAgeRatingInfoUrl",
+    ]
+
+    /// 아직 답하지 않은 문항. 하나라도 있으면 심사 제출이 막힌다.
+    private static func ageRatingBlanks(_ attrs: [String: Any]) -> [String] {
+        attrs.filter { $0.value is NSNull && !ageRatingOptional.contains($0.key) }.keys.sorted()
+    }
+
     static func ageRatingDone(appInfoId: String) async throws -> Bool {
         let j = try await api("GET", "/v1/appInfos/\(appInfoId)/ageRatingDeclaration")
         let a = (j["data"] as? [String: Any])?["attributes"] as? [String: Any] ?? [:]
-        // 내용 관련 문항이 하나라도 답해져 있으면 '작성함' 으로 본다.
-        // (Override 류는 기본값이 NONE 으로 차 있어 판단 근거가 못 된다)
-        let content = ["violenceCartoonOrFantasy", "violenceRealistic", "profanityOrCrudeHumor",
-                       "matureOrSuggestiveThemes", "sexualContentOrNudity", "horrorOrFearThemes",
-                       "alcoholTobaccoOrDrugUseOrReferences", "medicalOrTreatmentInformation",
-                       "gamblingSimulated", "contests"]
-        return content.contains { !(a[$0] is NSNull) && a[$0] != nil }
+        return !a.isEmpty && ageRatingBlanks(a).isEmpty
     }
 
-    /// "해당 없음" 으로 전 문항을 선언한다 — 레포의 APPSTORE.md 에 사람이 그렇게 적어 둔 앱에만.
+    /// 비어 있는 문항을 모두 "해당 없음" 으로 답한다 — 레포의 APPSTORE.md 에 사람이 그렇게 적어 둔 앱에만.
     ///
     /// ⚠️ 이건 애플에 하는 **내용 신고**다. 도구가 마음대로 정할 값이 아니라서
-    ///    부르는 쪽(StoreMeta 의 `### 연령 등급` 절)이 사람의 뜻을 들고 와야 한다.
-    ///    애플이 문항을 늘릴 때마다 여기 키도 늘어난다 — 거절되면 본문을 그대로 보여 주고
-    ///    사람이 웹에서 답하게 한다 (조용히 넘어가면 심사 직전에 막힌다).
+    ///    부르는 쪽(StoreMeta 의 `## 연령 등급` 절)이 사람의 뜻을 들고 와야 한다.
+    ///    무엇이 비었는지는 애플 응답에서 읽는다. 애플이 문항을 늘려 여기 표에 없는 것이 나오면
+    ///    짐작해 답하지 않고 그 이름을 말하며 멈춘다 — 사람이 웹에서 답하고, 표에 한 줄 더한다.
     static func declareAgeRatingNone(appInfoId: String) async throws {
         let j = try await api("GET", "/v1/appInfos/\(appInfoId)/ageRatingDeclaration")
-        guard let id = (j["data"] as? [String: Any])?["id"] as? String else {
+        guard let d = j["data"] as? [String: Any], let id = d["id"] as? String else {
             throw APIError(status: 0, body: "연령 등급 설문을 찾지 못했습니다")
         }
-        let none = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated",
-                    "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation",
-                    "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
-                    "violenceCartoonOrFantasy", "violenceRealistic",
-                    "violenceRealisticProlongedGraphicOrSadistic"]
+        let blanks = ageRatingBlanks(d["attributes"] as? [String: Any] ?? [:])
+        let unknown = blanks.filter { !ageRatingLevels.contains($0) && !ageRatingFlags.contains($0) }
+        guard unknown.isEmpty else {
+            throw APIError(status: 0, body: "DeployBar 가 모르는 새 문항이 있습니다: \(unknown.joined(separator: ", "))")
+        }
+        guard !blanks.isEmpty else { return }
         var attrs: [String: Any] = [:]
-        for k in none { attrs[k] = "NONE" }
-        attrs["gambling"] = false
-        attrs["unrestrictedWebAccess"] = false
-        attrs["ageRatingOverride"] = "NONE"
-        attrs["koreaAgeRatingOverride"] = "NONE"
+        for k in blanks { attrs[k] = ageRatingLevels.contains(k) ? "NONE" as Any : false }
         let payload: [String: Any] = ["data": [
             "type": "ageRatingDeclarations", "id": id, "attributes": attrs,
         ]]
