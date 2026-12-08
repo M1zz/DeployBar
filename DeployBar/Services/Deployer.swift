@@ -287,6 +287,15 @@ enum Deployer {
             onLog("⚠️  PREDEPLOY_SCRIPT 미설정 — 게이트 건너뜀")
             skip(.gate, "PREDEPLOY_SCRIPT 미설정")
         }
+        // 핵심 기능 중 테스트가 적힌 것은 여기서 돌려 확인한다 — 통과하면 체크되고, 하나라도 안 되면 내지 않는다
+        let coreFailed = await CoreFeatures.verify(app, r, platform: info.platform, onLog: onLog)
+        if !coreFailed.isEmpty {
+            throw DeployError(app: app.name, path: app.path, stage: "핵심 기능 테스트",
+                              title: "핵심 기능 \(coreFailed.count)가지가 테스트를 통과하지 못했습니다",
+                              todo: ["아래 기능의 테스트를 Xcode 에서 돌려 실패한 이유를 고치세요",
+                                     "기능이 맞게 되는데 테스트가 틀렸다면 테스트를 고치세요 — 정의에서 test 를 지워 넘기지 마세요"],
+                              detail: coreFailed.map { "\($0.feature.title) [\($0.feature.test ?? "")] — \($0.why)" }.joined(separator: "\n"))
+        }
         if lane == .check {
             onLog("✅ 게이트 통과 (check 모드 — 배포 없음)")
             onStage(.version, .skipped, "check 모드 — 여기까지만 합니다")

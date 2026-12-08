@@ -74,7 +74,7 @@ struct ReadyItem: Codable, Identifiable, Hashable {
         case "storepage": return "[스토어 올리기]"
         case "changes": return "배포하면 올림"
         case "humanonly": return "웹에서 사람이"
-        case "core": return level == .blocked ? "카드에서 체크" : nil
+        case "core": return level == .blocked ? "카드에서 체크" : (title.contains("테스트로") ? "배포하면 테스트로 확인" : nil)
         case "version": return "xcconfig 경로 확인"
         case "project": return "scheme 이름 확인"
         default: return nil
@@ -717,11 +717,19 @@ extension ReadyItem {
         case "asclocale":
             return "스토어 페이지에 아직 없는 언어다. 페이지는 배포할 때 DeployBar 가 만든다 — App Store Connect 는 건드리지 마. 대신 `\(DeployPrep.cli) --prepare \(status.name) --lang <로케일>` 로 그 언어의 글·그림이 레포에 다 있는지 확인하고 빈 곳을 채워줘."
         case "core":
-            return level == .blocked && title.hasPrefix("핵심 기능 확인")
-                ? "이건 네가 할 수 있는 일이 아니다. 사람이 기기에서 핵심 기능을 확인하고 DeployBar 카드에서 체크한다. 대신 체크하거나 체크 기록 파일을 고치지 마."
-                : "앱 레포에 \(CoreFeatures.file) 을 써줘. 이 앱을 쓰는 이유가 되는 기능 3~7개를 고르고(스토어 설명 · 단축어 · 첫 화면을 읽어서), "
-                + "형식은 {\"features\":[{\"id\":\"영문-짧게\",\"title\":\"사용자 말로 기능 이름\",\"steps\":[\"확인 순서\"],\"expect\":\"맞게 됐을 때 보이는 것\"}]}. "
-                + "id 는 한 번 정하면 바꾸지 않는다. 기술 용어를 쓰지 말고, 사람이 기기에서 1분 안에 확인할 수 있게 써줘. `\(DeployPrep.cli) --core \(status.name)` 로 읽히는지 확인하고 커밋해줘."
+            if level == .blocked && title.hasPrefix("핵심 기능 확인") {
+                return "남은 핵심 기능에는 테스트가 없어 사람이 기기에서 확인하고 DeployBar 카드에서 체크해야 한다. 대신 체크하거나 체크 기록 파일을 고치지 마. "
+                    + "네가 할 수 있는 일: 그 기능이 되는지를 실제로 가려내는 테스트를 앱의 테스트 타겟에 쓰고, \(CoreFeatures.file) 의 그 기능에 \"test\":\"타겟/클래스\" 를 적어 커밋한다. "
+                    + "그러면 DeployBar 가 배포 전에 그 테스트를 돌려 스스로 확인한다. 테스트로 가릴 수 없는 기능(실제 푸시 도착 등)은 test 없이 남겨 둔다."
+            }
+            if title.hasPrefix("핵심 기능 확인") {
+                return "할 일이 없다. 남은 핵심 기능은 배포 때 DeployBar 가 테스트를 돌려 확인한다. 미리 보려면 `\(DeployPrep.cli) --deploy \(status.name) --check`."
+            }
+            return "앱 레포에 \(CoreFeatures.file) 을 써줘. 이 앱을 쓰는 이유가 되는 기능 3~7개를 고르고(스토어 설명 · 단축어 · 첫 화면을 읽어서), "
+                + "형식은 {\"features\":[{\"id\":\"영문-짧게\",\"title\":\"사용자 말로 기능 이름\",\"test\":\"타겟/클래스\",\"steps\":[\"확인 순서\"],\"expect\":\"맞게 됐을 때 보이는 것\"}]}. "
+                + "기능마다 그 기능이 되는지를 실제로 가려내는 테스트를 앱의 테스트 타겟에 쓰고 test 에 xcodebuild 의 -only-testing 식별자를 적는다 — DeployBar 가 배포 전에 돌려 확인한다. "
+                + "테스트로 가릴 수 없는 기능만 test 없이 두고 steps · expect 를 사람이 기기에서 1분 안에 확인할 수 있게 쓴다. "
+                + "id 는 한 번 정하면 바꾸지 않는다. 기술 용어를 쓰지 않는다. `\(DeployPrep.cli) --core \(status.name)` 로 읽히는지 확인하고 커밋해줘."
         case "asbuild":
             return "이건 네가 할 수 있는 일이 아니다. App Store Connect 웹에서 사람이 빌드를 고르는 절차라 코드에 고칠 게 없어. 손대지 말고 남겨 둔 채로 알려줘."
         default:

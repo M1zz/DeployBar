@@ -39,7 +39,7 @@ struct ReadinessChecklist: View {
         .padding(.horizontal, 14).padding(.bottom, 13)
     }
 
-    /// 핵심 기능 목록 — 기기에서 확인한 것을 여기서 체크한다. 다 체크해야 배포가 풀린다.
+    /// 핵심 기능 목록 — 테스트가 적힌 기능은 배포 전 게이트가 체크하고, 나머지는 기기에서 확인해 여기서 체크한다.
     @ViewBuilder private var coreList: some View {
         if case .ok(let features) = CoreFeatures.load(status.path), let app = store.app(named: status.path) {
             let done = CoreFeatures.checked(app)
@@ -51,6 +51,10 @@ struct ReadinessChecklist: View {
                     )) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(f.title).font(.caption.weight(.medium))
+                            if let test = f.test {
+                                Text("배포 때 테스트로 확인: \(test)")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
                             if let steps = f.steps, !steps.isEmpty {
                                 Text(steps.joined(separator: " → "))
                                     .font(.caption2).foregroundStyle(.secondary)
@@ -64,7 +68,7 @@ struct ReadinessChecklist: View {
                         }
                     }
                     .toggleStyle(.checkbox)
-                    .disabled(store.job?.running == true)
+                    .disabled(store.job?.running == true || f.test != nil)
                 }
             }
             .padding(.leading, 22)
