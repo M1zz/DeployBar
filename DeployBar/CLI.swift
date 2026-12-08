@@ -88,12 +88,12 @@ enum CLI {
         "--ready", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
         "--dsym", "--platform",
         "--a11y", "--selftest-a11y",
-    ]).union(marketingFlags).union(preversionFlags).union(deployDayFlags).union(primaryLocaleFlags)
+    ]).union(marketingFlags).union(preversionFlags).union(deployDayFlags).union(primaryLocaleFlags).union(coreFlags)
 
     static func runIfRequested() {
     let args = CommandLine.arguments.dropFirst()
     if args.contains("--help") || args.contains("-h") {
-        print(usage + preversionUsage + deployDayUsage + primaryLocaleUsage + marketingUsage); exit(0)
+        print(usage + preversionUsage + deployDayUsage + primaryLocaleUsage + coreUsage + marketingUsage); exit(0)
     }
     if let unknown = args.first(where: { $0.hasPrefix("--") && !known.contains($0) }) {
         FileHandle.standardError.write(Data("모르는 명령입니다: \(unknown)\n\n\(usage)\n".utf8))
@@ -112,6 +112,7 @@ enum CLI {
     runPreversionIfRequested()
     runDeployDayIfRequested()
     runPrimaryLocaleIfRequested()
+    runCoreIfRequested()
     // 헤드리스 상태 조회 (테스트/CLI 용): DeployBar --status
     if CommandLine.arguments.contains("--status") {
         let sem = DispatchSemaphore(value: 0)

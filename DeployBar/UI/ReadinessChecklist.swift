@@ -30,10 +30,45 @@ struct ReadinessChecklist: View {
         VStack(alignment: .leading, spacing: 7) {
             Divider().padding(.bottom, 2)
             progressRow
-            ForEach(pending) { row($0) }
+            ForEach(pending) { item in
+                row(item)
+                if item.key == "core" { coreList }
+            }
             if readiness.passedCount > 0 { passedSection }
         }
         .padding(.horizontal, 14).padding(.bottom, 13)
+    }
+
+    /// 핵심 기능 목록 — 기기에서 확인한 것을 여기서 체크한다. 다 체크해야 배포가 풀린다.
+    @ViewBuilder private var coreList: some View {
+        if case .ok(let features) = CoreFeatures.load(status.path), let app = store.app(named: status.path) {
+            let done = CoreFeatures.checked(app)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(features) { f in
+                    Toggle(isOn: Binding(
+                        get: { done.contains(f.id) },
+                        set: { store.setCoreCheck(app, id: f.id, on: $0) }
+                    )) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(f.title).font(.caption.weight(.medium))
+                            if let steps = f.steps, !steps.isEmpty {
+                                Text(steps.joined(separator: " → "))
+                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if let expect = f.expect {
+                                Text("되면: \(expect)")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    .disabled(store.job?.running == true)
+                }
+            }
+            .padding(.leading, 22)
+        }
     }
 
     private var progressRow: some View {
@@ -73,7 +108,10 @@ struct ReadinessChecklist: View {
             .padding(.top, pending.isEmpty ? 0 : 2)
 
             if showPassed {
-                ForEach(readiness.passed) { row($0) }
+                ForEach(readiness.passed) { item in
+                    row(item)
+                    if item.key == "core" { coreList }
+                }
             }
         }
     }

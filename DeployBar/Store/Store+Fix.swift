@@ -48,4 +48,16 @@ extension Store {
     func isApplying(_ fix: Fix, _ path: String) -> Bool {
         [.configure, .ignoreNoise, .shotPrompt, .creativePrompt, .attachBuild, .prepPrompt].contains(fix) && fixing.contains(path)
     }
+
+    /// 핵심 기능 하나를 확인함 / 아직으로 바꾼다. 체크리스트 전체를 다시 훑지 않고 그 줄만 다시 판정한다.
+    func setCoreCheck(_ app: ManagedApp, id: String, on: Bool) {
+        CoreFeatures.set(app, id: id, on: on)
+        guard let i = statuses.firstIndex(where: { $0.path == app.path }) else { return }
+        let item = CoreFeatures.readyItem(app)
+        if let j = statuses[i].readiness.items.firstIndex(where: { $0.key == "core" }) {
+            statuses[i].readiness.items[j] = item
+        } else {
+            statuses[i].readiness.items.append(item)
+        }
+    }
 }
