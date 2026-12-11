@@ -110,6 +110,9 @@ extension Store {
             onePlatform = await Status.of(app, fresh: true, sync: nil)
             Self.leavePlatform(app, only)
         } else {
+            // 전체 조회 중이면 refreshApp 은 건너뛴다 — 그러면 조회를 시작할 때의 낡은 값(예: 체크 전 6/7)으로
+            // 막는다. 그 조회가 끝나길 기다렸다가 이 앱을 새로 본다.
+            while isRefreshing { try? await Task.sleep(for: .seconds(1)) }
             await refreshApp(app.path, fresh: true, pull: false)
         }
         guard let st = onePlatform ?? statuses.first(where: { $0.path == app.path }) else {

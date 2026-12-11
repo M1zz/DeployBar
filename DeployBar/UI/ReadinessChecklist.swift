@@ -47,7 +47,9 @@ struct ReadinessChecklist: View {
                 ForEach(features) { f in
                     Toggle(isOn: Binding(
                         get: { done.contains(f.id) },
-                        set: { store.setCoreCheck(app, id: f.id, on: $0) }
+                        // 다음 차례에 바꾼다 — 마지막 항목을 체크하면 이 목록이 통째로 사라지는데,
+                        // 누르는 도중에 그 체크칸을 지우면 SwiftUI 가 멈춘다(2026-12-11 세 번 죽음).
+                        set: { on in DispatchQueue.main.async { store.setCoreCheck(app, id: f.id, on: on) } }
                     )) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(f.title).font(.caption.weight(.medium))
