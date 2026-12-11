@@ -68,7 +68,7 @@ struct ReadinessChecklist: View {
                         }
                     }
                     .toggleStyle(.checkbox)
-                    .disabled(store.job?.running == true || f.test != nil)
+                    .disabled(store.job.map { $0.running && $0.apps.contains(app.path) } == true || f.test != nil)
                 }
             }
             .padding(.leading, 22)

@@ -3,6 +3,9 @@ import SwiftUI
 @MainActor
 final class Job: ObservableObject {
     let title: String
+    /// 이 작업이 배포하는 앱(경로). 핵심 기능 체크는 이 앱들만 잠근다 — 다른 앱 배포가
+    /// 몇 시간 이어지는 동안 상관없는 앱의 체크칸까지 잠겨 아무것도 체크할 수 없었다(2026-12-11).
+    var apps: Set<String> = []
     /// 화면에 찍히는 줄. **여기에 들어간 것은 그대로 파일에도 남는다** —
     /// 창을 닫으면 사라지던 실패 원인을 나중에도 읽을 수 있게 (RunLog 주석 참고).
     /// 훅을 append 자리마다 두지 않고 didSet 에 두는 이유는, 새 로그 줄을 더하는

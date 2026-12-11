@@ -229,6 +229,7 @@ extension Store {
     func startDeploy(_ app: ManagedApp, lane: Deployer.Lane, versionBump: Deployer.VersionBump? = nil,
                      only: Platform? = nil, onFinish: ((Job) -> Void)? = nil) {
         let job = Job(title: "\(laneLabel(lane)) · \(app.name)")
+        job.apps = [app.path]
         self.job = job
         Task {
             // PLATFORM 이 둘 이상이면 플랫폼마다 한 바퀴 (iOS → visionOS). 버전은 첫 바퀴가 정하고 뒤 바퀴는 따른다.
@@ -304,6 +305,7 @@ extension Store {
         // "31개를 눌렀는데 22개만 돌았다" 의 이유를 로그에서 찾을 수 없었다.
         let excluded = statuses.filter { !$0.deployable }
         let job = Job(title: "전체 배포 · \(targets.count)개")
+        job.apps = Set(targets.map(\.path))
         self.job = job
         // 빠진 앱은 대상이 하나도 없을 때 **더더욱** 적어야 한다 —
         // "배포할 앱이 없습니다" 만 남으면 무엇을 풀어야 하는지 알 길이 없다.
