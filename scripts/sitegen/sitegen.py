@@ -88,7 +88,7 @@ def page(site, loc, t, locales, sizes, at=None):
     up = "../" if at else ""
     icon = site.get("icon", "icon.png")
     img = f"{up}{site.get('img', 'img')}/{code}"
-    store = f"https://apps.apple.com/app/id{site['appStoreId']}"
+    store = f"https://apps.apple.com/app/id{site['appStoreId']}?pt=121139664&ct=web-landing"   # 캠페인 표시: 소개 페이지에서 온 사람
     lazy, frame = ' loading="lazy"', site.get("frame", "phone")   # phone: 아이폰 테두리 · plain: 둥근 그림만
     shot = lambda name, alt, eager=False: (
         f'<div class="{frame}"><img src="{img}/{name}.jpg" alt="{html.escape(alt)}" '
