@@ -127,7 +127,10 @@ extension Store {
             // 그건 [버전 올리기] 를 누른 것과 같다 — 버전을 올리는 것 자체가 올릴 것이다.
             // 한 플랫폼만 낼 때 그 플랫폼의 준비 중 버전에 빌드가 비어 있으면 '따라잡을 플랫폼' 이다.
             // 배포 태그는 앱에 하나라 iOS 가 먼저 나가면 macOS 도 '올릴 변경 없음' 으로 보이지만, macOS 빌드는 아직 없다.
-            let catchUp = only != nil && st.editableHasBuild == false
+            // 준비 중 버전이 아예 없어도, 그 플랫폼 스토어 버전이 레포 번호보다 낮으면 뒤처진 것이다 —
+            // iOS 가 v2026.50.3 을 냈는데 macOS 는 v2026.50.2 에 머물러 있는 경우.
+            let lags = Status.cmpVer(st.localVersion, st.liveVersion) > 0
+            let catchUp = only != nil && (st.editableHasBuild == false || lags)
             let blockers = st.readiness.blockers.filter { !((bump != nil || catchUp) && $0.key == "changes") }
             if !blockers.isEmpty {
                 let why = blockers.map { "\($0.title)\($0.remedyShort.map { " → \($0)" } ?? "")" }
