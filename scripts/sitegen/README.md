@@ -43,6 +43,8 @@ python3 ~/Documents/workspace/Auto/DeployBar/scripts/sitegen/sitegen.py <레포 
 ```
 
 언어 폴더 안에 `privacy.html` 이 없고 다른 이름이면 그 언어 항목에 `"privacy": "../privacy-en.html"` 처럼 페이지 기준 주소를 적는다.
+**첫 주소는 늘 영어다.** `path` 를 어떻게 적든 생성기가 영어 글을 첫 주소와 `en/` 두 곳에 쓰고, 첫 주소(`""`)로 적힌 다른 언어는 `<code>/` 로 옮긴다. 첫 주소로 온 사람은 브라우저 언어 페이지로 가고, 맞는 언어가 없으면 영어를 본다. `en/` 은 언어를 가리지 않고 늘 영어라 홍보 글에는 이 주소를 건다. 옮겨 간 언어의 개인정보 · 지원 파일은 원래 폴더에 그대로 두면 된다.
+
 `locales` 는 지금 `docs/` 에 있는 언어 폴더 전부 + 루트(en, path "")다. 기존 index.html 의 언어 목록 · hreflang 과 같은 코드 · 같은 이름을 쓴다.
 `shots` 는 스크린샷 폴더의 파일 이름(확장자 없이)이다. 언어마다 같은 이름으로 있어야 한다.
 
@@ -82,6 +84,10 @@ python3 sitegen.py <레포>/docs/site-remote
 | `icon` | `icon.png` | `remote-icon.png` |
 | `privacy` | `privacy.html` | `remote-privacy.html` (언어 항목의 `privacy` 가 있으면 그것이 먼저) |
 | `screenshots` | `docs/screenshots` | `../../../StickyPresenterRemote/docs/screenshots` (글 폴더 기준, 다른 레포의 스크린샷) |
+
+`"thanks": {"app": "clip-keyboard", "name": "Clip Keyboard"}` 를 두면 바닥 위에 "고마운 사람들" 칸이 붙는다(app-portfolio 의 thanks.js).
+
+글만 고쳤을 때는 `KEEP_IMAGES=1 python3 sitegen.py <레포>` 로 돌리면 이미 올린 그림을 다시 만들지 않는다.
 
 언어 항목의 `"also": ["en/"]` 는 같은 글을 그 폴더에도 한 벌 더 쓴다. 스토어에 등록된 옛 주소(`en/remote.html`)를 리다이렉트 없이 살려 둘 때 쓴다. canonical 은 원래 주소를 가리킨다.
 

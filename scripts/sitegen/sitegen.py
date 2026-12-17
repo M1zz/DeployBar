@@ -10,7 +10,7 @@ docs/index.html · docs/<언어>/index.html 을 만든다. 디자인은 이 폴�
 docs/site/site.json , 앱 공통: 이름, 주소, App Store ID, 색, 언어 목록
 docs/site/<code>.json , 그 언어의 글. 없는 언어는 건너뛴다.
 """
-import html, json, re, shutil, subprocess, sys
+import html, json, os, posixpath, re, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,6 +23,19 @@ def esc(s):
 
 def lines(s):
     return "<br>".join(esc(x) for x in s.split("\n"))
+
+
+def english_first(locales):
+    """첫 주소는 늘 영어다. 영어 글은 첫 주소와 en/ 두 곳에 있고, 첫 주소에 있던 다른 언어는 <code>/ 로 간다.
+    SNS · 검색에서 온 사람은 대부분 해외라서, 공유 미리보기와 언어를 못 맞춘 사람이 한국어를 보지 않게.
+    files: 그 언어의 개인정보 · 지원 페이지가 있는 폴더. 소개 글이 옮겨 가도 그 파일들은 제자리다."""
+    english = next((l for l in locales if l["code"] == "en"), None)
+    for l in locales:
+        l["files"] = l["path"]
+        if english and l is not english and l["path"] == "":
+            l["path"] = l["code"] + "/"
+    if english:
+        english["also"] = [p for p in dict.fromkeys(["", "en/", *english.get("also", [])]) if p != english["path"]]
 
 
 def jpeg(src, dst, width):
@@ -58,15 +71,21 @@ def images(repo, docs, src, site, loc):
     folder = shot_dir(shots, site.get("shotsFrom", "raw"), loc, site.get("shotsFallback"), f'{site["shots"][0]}.png')
     spare = shots / site.get("shotsFrom", "raw") / site.get("shotsFallback", "")
     for name in site["shots"]:
-        dst, src = out / f"{name}.jpg", folder / f"{name}.png"
+        dst = out / f"{name}.jpg"
+        if os.environ.get("KEEP_IMAGES") and dst.exists():   # 글만 다시 만들 때, 이미 올린 그림은 그대로
+            sizes[name] = size(dst)
+            continue
+        src = folder / f"{name}.png"
         if not src.exists():   # 그 언어에 이 화면만 빠졌으면 대체 언어의 같은 화면
             src = spare / f"{name}.png"
         jpeg(src, dst, site.get("shotWidth", 600))
         sizes[name] = size(dst)
     creative = shot_dir(shots, "creative", loc, site.get("shotsFallback"), "header.png")
-    if creative:
-        jpeg(creative / "header.png", out / "og.jpg", 1200)
-        sizes["og"] = size(out / "og.jpg")
+    og = out / "og.jpg"
+    if creative and not (os.environ.get("KEEP_IMAGES") and og.exists()):
+        jpeg(creative / "header.png", og, 1200)
+    if og.exists():
+        sizes["og"] = size(og)
     icon_out = docs / site.get("icon", "icon.png")
     if not icon_out.exists():
         icons = sorted((p for p in repo.glob("**/AppIcon.appiconset/*")
@@ -101,7 +120,13 @@ def page(site, loc, t, locales, sizes, at=None):
                   f'playsinline width="{sizes[first][0]}" height="{sizes[first][1]}" '
                   f'aria-label="{html.escape(t["hero"]["headline"].replace(chr(10), " "))}"></video></div>'
                   if video else shot(first, t["hero"]["headline"].replace(chr(10), " "), eager=True))
-    cta = lambda label: f'<a class="cta" href="{store}">{esc(label)}</a>'
+    cta = lambda label: f'<a class="cta" href="{store}">{esc(label)}</a>' if site["appStoreId"] else ""   # 아직 안 나온 앱
+
+    def href(link):
+        """글에 적힌 상대 주소는 그 언어의 files 폴더가 기준이다. 이 페이지가 놓인 폴더에서 본 주소로 바꾼다."""
+        if re.match(r"[a-z]+:|/|#", link):
+            return link
+        return posixpath.relpath(posixpath.join(loc["files"], link), at or ".") + ("/" if link.endswith("/") else "")
 
     alt_links = "\n".join(
         f'  <link rel="alternate" hreflang="{l["code"]}" href="{site["url"]}{l["path"]}{file}">' for l in locales)
@@ -159,10 +184,16 @@ def page(site, loc, t, locales, sizes, at=None):
       <div id="demo" class="card demo-card" data-text="{html.escape(json.dumps(t["demo"], ensure_ascii=False))}"></div>
     </section>"""
 
+    default = next((l for l in locales if l["code"] == "en"), locales[0])
+    thanks = "" if "thanks" not in site else f"""  <!-- leeo-thanks -->
+  <section id="leeo-thanks" data-app="{site["thanks"]["app"]}" data-name="{site["thanks"]["name"]}" data-mail="{site["email"]}"></section>
+  <script src="https://m1zz.github.io/app-portfolio/thanks.js" defer></script>
+  <!-- /leeo-thanks -->
+"""
     ui = t["ui"]
     email = site["email"]
     contact = esc(ui["contact"]).replace("{email}", f'<a href="mailto:{email}">{email}</a>')
-    # 첫 주소(x-default)로 들어오면 브라우저 언어에 가장 가까운 페이지로 보낸다. 직접 고른 언어는 기억해 따른다.
+    # 첫 주소로 들어오면 브라우저 언어에 가장 가까운 페이지로 보낸다. 직접 고른 언어는 기억해 따른다.
     paths = {l["code"]: l["path"] + file for l in locales}
     autolang = "" if at else f"""
   <script>(function () {{
@@ -187,7 +218,7 @@ def page(site, loc, t, locales, sizes, at=None):
     og = f'{site["url"]}{site.get("img", "img")}/{code}/{"og" if "og" in sizes else site["shots"][0]}.jpg'
 
     return f"""<!doctype html>
-<html lang="{code}">
+<html lang="{code}"{' dir="rtl"' if code in ("ar", "he") else ""}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -195,10 +226,9 @@ def page(site, loc, t, locales, sizes, at=None):
   <meta name="description" content="{html.escape(t["description"])}">
   <meta name="theme-color" content="{site["color"]["light"]}" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="{site["color"]["darkBg"]}" media="(prefers-color-scheme: dark)">
-  <meta name="apple-itunes-app" content="app-id={site['appStoreId']}">
-  <link rel="canonical" href="{url}">
+{f'  <meta name="apple-itunes-app" content="app-id={site["appStoreId"]}">{chr(10)}' if site["appStoreId"] else ""}  <link rel="canonical" href="{url}">
 {alt_links}
-  <link rel="alternate" hreflang="x-default" href="{site["url"]}{file}">
+  <link rel="alternate" hreflang="x-default" href="{site["url"]}{default["path"]}{file}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{html.escape(t["title"])}">
   <meta property="og:description" content="{html.escape(t["description"])}">
@@ -257,9 +287,9 @@ def page(site, loc, t, locales, sizes, at=None):
     </section>
   </main>
 
-  <footer>
+{thanks}  <footer>
     <nav id="languages" class="langs" aria-label="{html.escape(ui["languages"])}">{langs}</nav>
-    <p><a href="{loc.get('privacy', site.get('privacy', 'privacy.html'))}">{esc(ui["privacy"])}</a> · {"".join(f'<a href="{h}">{esc(label)}</a> · ' for label, h in ui.get("links", []))}<a href="mailto:{email}">{email}</a> · © {site["year"]} {html.escape(site["copyright"])}</p>
+    <p><a href="{href(loc.get('privacy', site.get('privacy', 'privacy.html')))}">{esc(ui["privacy"])}</a> · {"".join(f'<a href="{href(h)}">{esc(label)}</a> · ' for label, h in ui.get("links", []))}<a href="mailto:{email}">{email}</a> · © {site["year"]} {html.escape(site["copyright"])}</p>
   </footer>
 
   <script>
@@ -283,6 +313,7 @@ def main(arg):
     repo = docs.parent
     site = json.loads((src / "site.json").read_text())
     locales = [l for l in site["locales"] if (src / f'{l["code"]}.json').exists()]
+    english_first(locales)
     missing = [l["code"] for l in site["locales"] if l not in locales]
     if missing:
         print("⚠️  글이 없어 건너뛴 언어:", ", ".join(missing))
