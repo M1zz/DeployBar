@@ -60,7 +60,7 @@ steps: title, items[{title, text}]    시작하는 3단계
 reference: title, rows[[k, v]], note  (선택) 명령표 · 단축키 · 요금표처럼 찾아보는 표
 pricing: title, free{name, items}, pro{name, items, note}, note   무료로 되는 것을 먼저 · 앱에 유료가 없으면 이 절을 통째로 뺀다
 faq: title, items[{q, a}]             기존 페이지의 문제 해결 · 사용법 · 문의를 모두 여기로. 6~10개
-closing: headline, cta
+closing: headline, cta, story[이름, 주소]   story 는 (선택) 만든 과정 글로 가는 링크
 ui: skip, languages, privacy, contact ({email} 자리에 메일 주소가 들어간다)
     links: [[이름, 주소]]              (선택) 푸터에 더할 링크. 예: 리모컨 앱 안내, 지원 페이지
 ```

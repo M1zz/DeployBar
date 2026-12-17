@@ -283,7 +283,7 @@ def page(site, loc, t, locales, sizes, at=None):
 
     <section class="closing reveal">
       <h2>{lines(t["closing"]["headline"])}</h2>
-      {cta(t["closing"]["cta"])}
+      {cta(t["closing"]["cta"])}{f'{chr(10)}      <p class="small"><a href="{t["closing"]["story"][1]}">{esc(t["closing"]["story"][0])}</a></p>' if t["closing"].get("story") else ""}
     </section>
   </main>
 
