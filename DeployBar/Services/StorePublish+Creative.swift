@@ -279,7 +279,11 @@ extension StorePublish {
                     report.kept.append("\(label) 는 이미 같습니다 (\(c.file.lastPathComponent))")
                     continue
                 }
-                if options.shotMode == .fillEmpty && !existing.isEmpty {
+                // 검색 결과만은 그림이 있어도 레포에 영상이 있으면 영상으로 바꾼다. 영상은 그림보다 나중에 만들어져,
+                // 빈 칸만 채우면 영원히 안 올라갔다. 이미 영상이면 그대로 둔다.
+                let videoOverImage = type == "APP_STORE_SEARCH_RESULTS_ASSET" && c.kind == .video
+                    && existing.allSatisfy { $0.asset?.kind == .image }
+                if options.shotMode == .fillEmpty && !existing.isEmpty && !videoOverImage {
                     report.kept.append("\(label) 기존 자산 유지")
                     continue
                 }

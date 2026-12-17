@@ -46,9 +46,19 @@ enum ASCClient {
         return "\(signingInput).\(base64url(sig.rawRepresentation))"
     }
 
+    /// `filter[…]` 의 대괄호는 우리가 바꿔 둔다. `URL(string:)` 은 대괄호를 만나면 글자 전체를 다시 인코딩해
+    /// 이미 바꿔 둔 `%20` 이 `%2520` 이 된다 — 빈칸 든 값으로 찾으면 늘 0건이었고, 자산 라이브러리에 이미 있는
+    /// 그림 · 영상을 못 찾아 같은 이름으로 또 올리다 409 로 거절됐다(2026-12-18).
+    static func apiURL(_ path: String) -> URL {
+        let safe = path.contains("%")
+            ? path.replacingOccurrences(of: "[", with: "%5B").replacingOccurrences(of: "]", with: "%5D")
+            : path
+        return URL(string: "https://api.appstoreconnect.apple.com\(safe)")!
+    }
+
     @discardableResult
     static func api(_ method: String, _ path: String, body: Data? = nil) async throws -> [String: Any] {
-        var req = URLRequest(url: URL(string: "https://api.appstoreconnect.apple.com\(path)")!)
+        var req = URLRequest(url: apiURL(path))
         req.httpMethod = method
         req.setValue("Bearer \(try jwt())", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
