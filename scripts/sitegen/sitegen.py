@@ -213,7 +213,7 @@ def page(site, loc, t, locales, sizes, at=None):
       var ls = navigator.languages || [navigator.language];
       for (var i = 0; i < ls.length && !want; i++) want = match(ls[i]);
     }}
-    if (want && want !== here) location.replace(P[want] + location.hash);
+    if (want && want !== here) location.replace(P[want] + location.search + location.hash);
   }})();</script>"""
     og = f'{site["url"]}{site.get("img", "img")}/{code}/{"og" if "og" in sizes else site["shots"][0]}.jpg'
 
@@ -300,6 +300,8 @@ def page(site, loc, t, locales, sizes, at=None):
     document.querySelectorAll(".langs a").forEach(a => a.addEventListener("click", () => {{
       try {{ localStorage.setItem("sitegen-lang", a.hreflang) }} catch (e) {{}}
     }}));
+    const ct = new URLSearchParams(location.search).get("ct");   // 홍보 글에서 왔으면 그 글의 꼬리표를 App Store 까지
+    if (/^[a-z0-9-]{{1,40}}$/.test(ct)) document.querySelectorAll('a[href*="ct=web-landing"]').forEach(a => a.href = a.href.replace("ct=web-landing", "ct=" + ct));
   </script>{f'{chr(10)}  <script src="{up}demo.js"></script>' if demo else ""}
 </body>
 </html>
