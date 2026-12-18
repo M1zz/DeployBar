@@ -85,20 +85,23 @@ enum StorePublish {
         let versions = try await ASCClient.appStoreVersions(appId: appId, platform: info.platform)
         var target = versions.first { ReleaseNotes.editableStates.contains($0.state) }
         if target == nil {
+            // 번호는 배포와 같은 규칙(연도.주.회차)으로 정한다. 레포 번호가 이미 나갔으면 그 번호로는
+            // 만들 수 없다(409 "previously used") — 나간 번호 다음 회차를 쓴다.
+            let closed = versions.map(\.versionString).max { Status.cmpVer($0, $1) < 0 }
+            let next = Deployer.planVersion(local: info.marketingVersion, bump: nil, editable: nil,
+                                            notes: RepoNotes.topVersion(r.path), closed: closed).version
             guard options.createVersion else {
                 throw err(app, "버전 확인", "편집 가능한 App Store 버전이 없습니다",
-                          ["--publish 를 옵션 없이 부르면 v\(info.marketingVersion) 버전을 만들어 줍니다"])
+                          ["--publish 를 옵션 없이 부르면 v\(next) 버전을 만들어 줍니다"])
             }
             if options.dryRun {
-                onLog("📝 [미리보기] v\(info.marketingVersion) 버전을 만듭니다")
-                report.changed.append("버전 v\(info.marketingVersion) 생성 (미리보기)")
+                onLog("📝 [미리보기] v\(next) 버전을 만듭니다")
+                report.changed.append("버전 v\(next) 생성 (미리보기)")
                 return report   // 버전이 없으면 그 아래 단계는 미리 볼 것도 없다
             }
-            onLog("🆕 편집 가능한 버전이 없습니다 — v\(info.marketingVersion) 을 만듭니다")
-            target = try await ASCClient.createVersion(appId: appId,
-                                                       versionString: info.marketingVersion,
-                                                       platform: info.platform)
-            report.changed.append("App Store 버전 v\(info.marketingVersion) 생성")
+            onLog("🆕 편집 가능한 버전이 없습니다 — v\(next) 을 만듭니다")
+            target = try await ASCClient.createVersion(appId: appId, versionString: next, platform: info.platform)
+            report.changed.append("App Store 버전 v\(next) 생성")
         }
         guard let version = target else { return report }
         report.version = version.versionString
