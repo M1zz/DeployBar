@@ -933,6 +933,16 @@ enum StorePublish {
         if try await ASCClient.ensureAppClipDefaultExperience(appId: appId, versionId: v.id) {
             onLog("📎 App Clip 기본 경험을 지난 버전에서 복사해 v\(v.versionString) 에 붙였습니다")
         }
+        let clipTexts = StoreMeta.read(app.path, locales: r.locales)?.entries ?? [:]
+        let clip = try await ASCClient.fillAppClipLocalizations(versionId: v.id) {
+            StoreMeta.entry(for: $0, in: clipTexts)?.entry.subtitle
+        }
+        if !clip.added.isEmpty {
+            onLog("📎 App Clip 카드에 빠진 언어 \(clip.added.count)개를 APPSTORE.md 의 부제로 채웠습니다 (\(clip.added.joined(separator: ", ")))")
+        }
+        if !clip.missing.isEmpty {
+            onLog("   ⚠️  App Clip 카드: \(clip.missing.joined(separator: ", ")) 의 부제가 APPSTORE.md 에 없습니다")
+        }
         do {
             try await ASCClient.addVersionToSubmission(submissionId: submissionId, versionId: v.id)
         } catch let e as ASCClient.APIError where e.status == 409 {

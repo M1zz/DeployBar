@@ -573,6 +573,77 @@ extension ASCClient {
         return true
     }
 
+    /// App Clip 카드(기본 경험)는 그 버전의 **모든 스토어 언어**에 부제가 있어야 한다 — 하나라도 빠지면 409 로 묶음이 빈다.
+    /// 복사해 온 카드에는 예전 언어만 있어, 언어를 늘린 다음 배포가 여기서 막혔다(두번알림 2026.51.1).
+    /// 없는 언어만 만들고 카드 그림은 이미 있는 언어의 것을 그대로 쓴다. 있는 언어는 건드리지 않는다.
+    /// - subtitle: 그 언어의 부제. nil 이면 건너뛰고 `missing` 으로 돌려준다.
+    static func fillAppClipLocalizations(versionId: String, subtitle: (String) -> String?) async throws
+        -> (added: [String], missing: [String]) {
+        let mine = try await api("GET", "/v1/appStoreVersions/\(versionId)/relationships/appClipDefaultExperience")
+        guard let expId = (mine["data"] as? [String: Any])?["id"] as? String else { return ([], []) }
+        let cur = try await api("GET", "/v1/appClipDefaultExperiences/\(expId)/appClipDefaultExperienceLocalizations"
+            + "?limit=50&include=appClipHeaderImage")
+        let have = Set(((cur["data"] as? [[String: Any]]) ?? []).compactMap {
+            ($0["attributes"] as? [String: Any])?["locale"] as? String
+        })
+        let want = try await versionLocalizations(versionId: versionId).map(\.locale).filter { !have.contains($0) }.sorted()
+        guard !want.isEmpty else { return ([], []) }
+        let image = try await appClipCardImage((cur["included"] as? [[String: Any]]) ?? [])
+        defer { if let image { try? FileManager.default.removeItem(at: image) } }
+
+        var added: [String] = [], missing: [String] = []
+        for locale in want {
+            guard let text = subtitle(locale), !text.isEmpty else { missing.append(locale); continue }
+            guard let loc = try await send("POST", "/v1/appClipDefaultExperienceLocalizations", [
+                "type": "appClipDefaultExperienceLocalizations",
+                "attributes": ["locale": locale, "subtitle": String(text.prefix(56))],
+                "relationships": ["appClipDefaultExperience": link("appClipDefaultExperiences", expId)],
+            ]) else { missing.append(locale); continue }
+            if let image {
+                do {
+                    try await uploadAsset(type: "appClipHeaderImages", attributes: [:],
+                                          parent: ("appClipDefaultExperienceLocalization",
+                                                   "appClipDefaultExperienceLocalizations", loc.id),
+                                          file: image, commitChecksum: true)
+                } catch {
+                    // 그림 없는 언어를 남기면 다음 번에 '이미 있음' 으로 지나친다 — 방금 만든 것을 거둔다
+                    _ = try? await api("DELETE", "/v1/appClipDefaultExperienceLocalizations/\(loc.id)")
+                    throw error
+                }
+            }
+            added.append(locale)
+        }
+        // 방금 올린 그림을 애플이 처리하는 동안은 묶음에 들어가지 않는다 (HEADER_IMAGE_UPLOAD_IN_PROGRESS)
+        for _ in 0..<24 where image != nil && !added.isEmpty {
+            let now = try await api("GET", "/v1/appClipDefaultExperiences/\(expId)/appClipDefaultExperienceLocalizations"
+                + "?limit=50&include=appClipHeaderImage")
+            let states = ((now["included"] as? [[String: Any]]) ?? []).map {
+                (($0["attributes"] as? [String: Any])?["assetDeliveryState"] as? [String: Any])?["state"] as? String
+            }
+            if states.allSatisfy({ $0 == "COMPLETE" || $0 == "FAILED" }) { break }
+            try await Task.sleep(for: .seconds(5))
+        }
+        return (added, missing)
+    }
+
+    /// 이미 걸려 있는 카드 그림을 임시 파일로 받는다(투명 정보가 없게 JPG 로). 걸린 그림이 없으면 nil.
+    private static func appClipCardImage(_ included: [[String: Any]]) async throws -> URL? {
+        for item in included {
+            guard let asset = (item["attributes"] as? [String: Any])?["imageAsset"] as? [String: Any],
+                  let template = asset["templateUrl"] as? String,
+                  let w = asset["width"] as? Int, let h = asset["height"] as? Int,
+                  let url = URL(string: template.replacingOccurrences(of: "{w}", with: "\(w)")
+                    .replacingOccurrences(of: "{h}", with: "\(h)").replacingOccurrences(of: "{f}", with: "jpg"))
+            else { continue }
+            let (data, res) = try await URLSession.shared.data(from: url)
+            guard (res as? HTTPURLResponse)?.statusCode == 200 else { continue }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("appclip-card-\(UUID().uuidString).jpg")
+            try data.write(to: file)
+            return file
+        }
+        return nil
+    }
+
     /// 제출 버튼. 여기서부터 애플이 본다 — 되돌리려면 심사를 취소해야 한다.
     static func submit(submissionId: String) async throws {
         let payload: [String: Any] = ["data": [
