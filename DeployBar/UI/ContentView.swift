@@ -258,7 +258,7 @@ struct ContentView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
         }
-        .frame(width: 520)
+        .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
         .onAppear { store.loadIfNeeded() }
         .onChange(of: store.openNotesSignal) { _ in openWindow(id: "notes") }

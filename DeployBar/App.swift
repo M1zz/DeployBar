@@ -20,9 +20,9 @@ struct DeployBarApp: App {
         WindowGroup("배포 콘솔", id: "dashboard") {
             ContentView()
                 .environmentObject(store)
-                .frame(minWidth: 460, minHeight: 420)
+                .frame(minWidth: 520, minHeight: 420)
         }
-        .defaultSize(width: 460, height: 600)
+        .defaultSize(width: 520, height: 600)
         .windowResizability(.contentMinSize)
 
         // 메뉴바는 창의 복사본이 아니다 — "지금 뭐가 돌고 있고 내가 누를 게 있나" 만 답한다.
