@@ -933,10 +933,11 @@ enum StorePublish {
         // App Clip 은 iOS 에만 있다 — 맥 · 비전 바퀴에서 붙이려 하면 iOS 것과 겹쳐 409 로 제출이 막힌다
         if info.platform == .iOS {
             if try await ASCClient.ensureAppClipDefaultExperience(appId: appId, versionId: v.id) {
-                onLog("📎 App Clip 기본 경험을 지난 버전에서 복사해 v\(v.versionString) 에 붙였습니다")
+                onLog("📎 App Clip 기본 경험을 v\(v.versionString) 에 붙였습니다 (지난 버전 것을 복사, 처음이면 새로)")
             }
             let clipTexts = StoreMeta.read(app.path, locales: r.locales)?.entries ?? [:]
-            let clip = try await ASCClient.fillAppClipLocalizations(versionId: v.id) {
+            let card = URL(fileURLWithPath: app.path).appendingPathComponent("docs/app-clip/card.png")
+            let clip = try await ASCClient.fillAppClipLocalizations(versionId: v.id, card: card) {
                 StoreMeta.entry(for: $0, in: clipTexts)?.entry.subtitle
             }
             if !clip.added.isEmpty {

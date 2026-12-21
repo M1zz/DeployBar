@@ -537,6 +537,8 @@ extension ASCClient {
     /// 없으면 409 (`appClipDefaultExperience` required) 로 묶음이 비어 제출이 실패한다 — 보내죠가 매번 여기서 멈췄다.
     /// 지난 버전의 경험을 템플릿으로 복사해 이 버전에 붙인다(웹의 '이전 버전에서 가져오기' 와 같다).
     /// 붙였으면 true, App Clip 이 없거나 이미 있으면 false.
+    /// 지난 버전이 없으면(앱 클립을 처음 내는 버전) 빈 경험('열기')을 새로 만든다 — 부제 · 카드 그림은
+    /// 이어서 `fillAppClipLocalizations` 가 APPSTORE.md 와 레포의 `docs/app-clip/card.png` 로 채운다.
     @discardableResult
     static func ensureAppClipDefaultExperience(appId: String, versionId: String) async throws -> Bool {
         let clips = (try await api("GET", "/v1/apps/\(appId)/appClips?limit=1")["data"] as? [[String: Any]]) ?? []
@@ -559,7 +561,16 @@ extension ASCClient {
             return (id, vid.flatMap { versions[$0] } ?? "")
         }
         guard let template = candidates.max(by: { $0.version.compare($1.version, options: .numeric) == .orderedAscending }) else {
-            throw APIError(status: 409, body: "App Clip 기본 경험을 복사할 지난 버전이 없습니다 — App Store Connect ▸ 이 버전 ▸ App Clip 에서 한 번 채우세요")
+            // 처음 내는 앱 클립 — 복사할 것이 없으니 새로 만든다
+            _ = try await api("POST", "/v1/appClipDefaultExperiences", body: try JSONSerialization.data(withJSONObject: ["data": [
+                "type": "appClipDefaultExperiences",
+                "attributes": ["action": "OPEN"],
+                "relationships": [
+                    "appClip": ["data": ["type": "appClips", "id": clipId]],
+                    "releaseWithAppStoreVersion": ["data": ["type": "appStoreVersions", "id": versionId]],
+                ],
+            ]]))
+            return true
         }
         let payload: [String: Any] = ["data": [
             "type": "appClipDefaultExperiences",
@@ -577,7 +588,8 @@ extension ASCClient {
     /// 복사해 온 카드에는 예전 언어만 있어, 언어를 늘린 다음 배포가 여기서 막혔다(두번알림 2026.51.1).
     /// 없는 언어만 만들고 카드 그림은 이미 있는 언어의 것을 그대로 쓴다. 있는 언어는 건드리지 않는다.
     /// - subtitle: 그 언어의 부제. nil 이면 건너뛰고 `missing` 으로 돌려준다.
-    static func fillAppClipLocalizations(versionId: String, subtitle: (String) -> String?) async throws
+    /// - card: 걸린 그림이 하나도 없을 때(처음 만든 경험) 쓸 레포의 카드 그림(1800×1200). 없으면 그림 없이 만든다.
+    static func fillAppClipLocalizations(versionId: String, card: URL? = nil, subtitle: (String) -> String?) async throws
         -> (added: [String], missing: [String]) {
         let mine = try await api("GET", "/v1/appStoreVersions/\(versionId)/relationships/appClipDefaultExperience")
         guard let expId = (mine["data"] as? [String: Any])?["id"] as? String else { return ([], []) }
@@ -588,7 +600,13 @@ extension ASCClient {
         })
         let want = try await versionLocalizations(versionId: versionId).map(\.locale).filter { !have.contains($0) }.sorted()
         guard !want.isEmpty else { return ([], []) }
-        let image = try await appClipCardImage((cur["included"] as? [[String: Any]]) ?? [])
+        var image = try await appClipCardImage((cur["included"] as? [[String: Any]]) ?? [])
+        if image == nil, let card, FileManager.default.fileExists(atPath: card.path) {
+            // 레포 파일을 그대로 올리되 지울 것은 임시 사본이다
+            let copy = FileManager.default.temporaryDirectory.appendingPathComponent("appclip-card-\(UUID().uuidString).\(card.pathExtension)")
+            try FileManager.default.copyItem(at: card, to: copy)
+            image = copy
+        }
         defer { if let image { try? FileManager.default.removeItem(at: image) } }
 
         var added: [String] = [], missing: [String] = []
