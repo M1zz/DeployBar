@@ -6,6 +6,7 @@ import Foundation
 // `--deploy` 를 부른다. DeployBar 는 자리를 정하거나 옮기지 않는다 — "이 앱이 언제 나가나" 를 같이 보여 줄 뿐이다.
 // 날짜 계산은 허브의 DeployCalendar.swift · scripts/deploy-day.sh 와 같아야 한다(기준 2026-11-16, 14일 주기).
 // 허브가 `deploy-calendar-daily` 에 "번들ID<TAB>자리" 줄들로 남긴다.
+// 읽는 허브는 사용자가 늘 보는 Xcode 판(com.Ysoup.FeedbackHubViewer.prod)이다. 맥 · 비전 자리(`번들ID#MAC_OS`)는 허브 캘린더에서만 보여 준다.
 struct DeploySchedule {
     /// 번들 ID(소문자) → 주기의 몇 번째 날(0~13)
     var slots: [String: Int] = [:]
@@ -25,7 +26,7 @@ struct DeploySchedule {
     static func load() -> DeploySchedule {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
-        p.arguments = ["export", "com.Ysoup.FeedbackHubViewer", "-"]
+        p.arguments = ["export", "com.Ysoup.FeedbackHubViewer.prod", "-"]
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = FileHandle.nullDevice
