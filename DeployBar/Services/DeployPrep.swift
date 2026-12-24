@@ -239,6 +239,10 @@ enum DeployPrep {
                         gap("헤더·검색 결과", "\(StorePublish.creativeLabel(type)) 없는 언어: \(missing.map { Locales.displayName($0) }.joined(separator: ", "))", missing)
                     }
                 }
+                let still = a.locales.filter { StorePublish.creativesFor($0, resolved: byLocale).byType[SearchVideo.slot]?.kind != .video }
+                if !still.isEmpty {
+                    a.notes.append("권장: 검색 결과 영상(`\(StorePublish.canonicalCreativeDir)/<로케일>/search.mp4`, 3840×2560 · 5~30초)이 없는 언어 \(still.count)개 — 그 언어는 그림이 나갑니다. 본보기: 클립키보드 `scripts/make_search_video.py`")
+                }
                 for row in rows.filter({ $0.file.problem != nil }).prefix(3) {
                     gap("헤더·검색 결과", "\(row.locale.isEmpty ? "" : row.locale + "/")\(row.file.file.lastPathComponent) 는 올라가지 않습니다: \(row.file.problem!)",
                         row.locale.isEmpty ? nil : [row.locale])
