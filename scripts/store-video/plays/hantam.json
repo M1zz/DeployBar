@@ -11,6 +11,8 @@
  "args": [
   "-HantamScene",
   "home",
+  "-HantamDemoPhoto",
+  "/Users/leeo/Documents/workspace/Auto/한땀/docs/screenshots/raw/assets/demo-beagle.jpg",
   "-leeo.celebration.done",
   "(welcome,tier.pro)",
   "-LeeoSaleOff",
@@ -19,7 +21,45 @@
  "steps": [
   [
    "wait",
-   1
+   2
+  ],
+  [
+   "tap",
+   "My beagle"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "tap",
+   "Colors"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "tap",
+   "Symbols"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "tap",
+   "Beads"
+  ],
+  [
+   "wait",
+   2.4
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   6
   ]
  ]
 }

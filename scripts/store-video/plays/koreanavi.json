@@ -10,7 +10,7 @@
  ],
  "args": [
   "-KoreaNaviShotScene",
-  "search",
+  "route",
   "-kora.display_language",
   "english",
   "-leeo.celebration.done",
@@ -24,7 +24,38 @@
  "steps": [
   [
    "wait",
-   1
+   2.4
+  ],
+  [
+   "tap",
+   "Start Journey"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.1,
+   0.95,
+   0.95,
+   0.95
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "drag",
+   0.1,
+   0.95,
+   0.95,
+   0.95
+  ],
+  [
+   "wait",
+   2.6
   ]
- ]
+ ],
+ "phone": -1
 }

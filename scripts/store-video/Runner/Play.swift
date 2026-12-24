@@ -17,6 +17,14 @@ final class Play: XCTestCase {
         app.launchEnvironment = play["env"] as? [String: String] ?? [:]
         app.launch()
         Thread.sleep(forTimeInterval: play["settle"] as? Double ?? 5)
+        // 허용 창(알림 · 마이크 …)은 녹화 전에 닫는다. 이 기기는 녹화 전용이라 모두 허용한다.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<5 {
+            let buttons = springboard.alerts.firstMatch.buttons
+            guard buttons.firstMatch.waitForExistence(timeout: 1) else { break }
+            buttons.element(boundBy: buttons.count - 1).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
         try run(play["setup"], app)
         if env["PLAY_DUMP"] == "1" { print("TREE\n" + app.debugDescription + "\nENDTREE") }
         // 표시 화면에서 바로 앱으로 가면 왼쪽 위에 돌아가기 표시가 남는다. 홈을 거쳐 간다.
@@ -30,11 +38,12 @@ final class Play: XCTestCase {
         let start = Date()
         try run(play["steps"], app)
         let end = Date()
-        print("CUT \(start.timeIntervalSince(pinkEnds)) \(end.timeIntervalSince(pinkEnds))")
-        Thread.sleep(forTimeInterval: 0.5)
         if env["PLAY_DUMP"] == "1" { print("TREE\n" + app.debugDescription + "\nENDTREE") }
-        XCUIDevice.shared.press(.home)      // 화면이 바뀌어야 녹화가 끝까지 적힌다
-        Thread.sleep(forTimeInterval: 0.5)
+        let back = Date()
+        marker.activate()                    // 끝에도 표시. 녹화 시계와 이쪽 시계가 어긋난 만큼 맞춘다
+        _ = marker.wait(for: .runningForeground, timeout: 5)
+        print("CUT \(start.timeIntervalSince(pinkEnds)) \(end.timeIntervalSince(pinkEnds)) \(back.timeIntervalSince(pinkEnds))")
+        Thread.sleep(forTimeInterval: 1.5)
     }
 
     private func run(_ steps: Any?, _ app: XCUIApplication) throws {
@@ -44,6 +53,7 @@ final class Play: XCTestCase {
             switch step[0] as! String {
             case "wait": Thread.sleep(forTimeInterval: n[0])
             case "at": point(n[0], n[1]).tap()
+            case "double": point(n[0], n[1]).doubleTap()
             case "hold": point(n[0], n[1]).press(forDuration: n[2])
             case "drag":
                 point(n[0], n[1]).press(forDuration: 0.05, thenDragTo: point(n[2], n[3]),

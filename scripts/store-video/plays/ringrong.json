@@ -18,7 +18,43 @@
  "steps": [
   [
    "wait",
+   2.2
+  ],
+  [
+   "at",
+   0.4,
+   0.42
+  ],
+  [
+   "wait",
+   2.5
+  ],
+  [
+   "at",
+   0.5,
+   0.1
+  ],
+  [
+   "wait",
    1
+  ],
+  [
+   "tap",
+   "My Doorbells"
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "at",
+   0.4,
+   0.27
+  ],
+  [
+   "wait",
+   3
   ]
- ]
+ ],
+ "prepare": "sed -n \"/<<'PY'/,/^PY$/p\" scripts/capture_screenshots.sh | sed '1d;$d' | \"$PYTHON\" - $DEVICE com.leeo.FindMe en"
 }

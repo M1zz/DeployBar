@@ -9,7 +9,14 @@
   "en-GB"
  ],
  "args": [
-  "-uiTesting",
+  "-iPadDemo",
+  "YES",
+  "-hasSeenRainbowOnboarding",
+  "YES",
+  "-hasSeenSplitOnboarding",
+  "YES",
+  "-hasSeenBoltOnboarding",
+  "YES",
   "-hasSeenOnboarding",
   "YES",
   "-leeo.celebration.done",
@@ -20,7 +27,58 @@
  "steps": [
   [
    "wait",
-   1
+   2.2
+  ],
+  [
+   "tap",
+   "Rainbow"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.7,
+   0.5,
+   0.45
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "at",
+   0.3,
+   0.5
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Close"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "at",
+   0.5,
+   0.28
+  ],
+  [
+   "wait",
+   3
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   5
   ]
  ]
 }

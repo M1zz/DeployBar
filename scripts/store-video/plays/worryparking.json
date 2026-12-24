@@ -19,7 +19,61 @@
  "steps": [
   [
    "wait",
+   2
+  ],
+  [
+   "tap",
+   "Park a worry"
+  ],
+  [
+   "wait",
    1
+  ],
+  [
+   "type",
+   "Did I sound rude in that email?"
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.35,
+   0.5,
+   0.75
+  ],
+  [
+   "wait",
+   1
+  ],
+  [
+   "drag",
+   0.5,
+   0.75,
+   0.5,
+   0.3
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "drag",
+   0.08,
+   0.885,
+   0.95,
+   0.885,
+   300
+  ],
+  [
+   "wait",
+   3
   ]
- ]
+ ],
+ "creative_lang": {
+  "en-US": "en",
+  "en-GB": "en-GB"
+ }
 }

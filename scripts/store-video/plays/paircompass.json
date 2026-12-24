@@ -1,0 +1,78 @@
+{
+ "root": "~/Documents/workspace/Auto/서로나침반",
+ "project": "PairCompass.xcodeproj",
+ "scheme": "PairCompass",
+ "bundle": "com.devkoan.PairCompass",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-displayName",
+  "Mia",
+  "-mutualStyle",
+  "meet",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location"
+ ],
+ "prepare": "xcrun simctl location \"$DEVICE\" set 37.5663,126.9779",
+ "appearance": "dark",
+ "setup": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Try It on Your Own"
+  ],
+  [
+   "wait",
+   17
+  ]
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "drag",
+   0.8,
+   0.5,
+   0.51,
+   0.5,
+   250
+  ],
+  [
+   "wait",
+   0.8
+  ],
+  [
+   "drag",
+   0.8,
+   0.5,
+   0.5,
+   0.5,
+   250
+  ],
+  [
+   "wait",
+   5
+  ],
+  [
+   "at",
+   0.5,
+   0.82
+  ],
+  [
+   "wait",
+   4.5
+  ]
+ ]
+}

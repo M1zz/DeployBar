@@ -9,8 +9,8 @@
   "en-GB"
  ],
  "args": [
-  "-hasSeenOnboarding",
-  "YES",
+  "-screenshots",
+  "banner",
   "-leeo.celebration.done",
   "(welcome,tier.pro)",
   "-LeeoSaleOff",
@@ -24,7 +24,48 @@
  "steps": [
   [
    "wait",
-   1
+   2.4
+  ],
+  [
+   "tap",
+   "Banner Design"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "at",
+   0.5,
+   0.15
+  ],
+  [
+   "wait",
+   2.6
   ]
- ]
+ ],
+ "prepare": "xcrun simctl spawn $DEVICE defaults write com.devkoan.shutterlink hasSeenOnboarding -bool YES",
+ "phone": -1
 }

@@ -9,8 +9,8 @@
   "en-GB"
  ],
  "args": [
-  "-hasSeenOnboarding",
-  "YES",
+  "-screenshotScene",
+  "draw",
   "-leeo.celebration.done",
   "(welcome,tier.pro)",
   "-LeeoSaleOff",
@@ -19,7 +19,49 @@
  "steps": [
   [
    "wait",
+   2.2
+  ],
+  [
+   "drag",
+   0.3,
+   0.53,
+   0.7,
+   0.53,
+   400
+  ],
+  [
+   "drag",
+   0.3,
+   0.55,
+   0.7,
+   0.55,
+   400
+  ],
+  [
+   "wait",
    1
+  ],
+  [
+   "tap",
+   "Next"
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Next"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   7
   ]
  ]
 }

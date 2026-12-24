@@ -25,7 +25,30 @@
  "steps": [
   [
    "wait",
-   1
+   2.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.6,
+   0.5,
+   0.35
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "tap",
+   "Save 4 Events + Get Reminders"
+  ],
+  [
+   "tap",
+   "Calendar"
+  ],
+  [
+   "wait",
+   5
   ]
  ]
 }

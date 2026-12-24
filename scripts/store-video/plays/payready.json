@@ -18,6 +18,63 @@
  "steps": [
   [
    "wait",
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "tap",
+   "checklist.transit-climate-card"
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Mark as done"
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Taxi"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Done"
+  ],
+  [
+   "wait",
+   1.5
+  ],
+  [
+   "tap",
+   "Got it"
+  ],
+  [
+   "wait",
    1
   ]
  ]

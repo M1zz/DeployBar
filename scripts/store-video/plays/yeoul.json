@@ -12,8 +12,12 @@
   "-localOnly",
   "-demoSeed",
   "/Users/leeo/Documents/workspace/Auto/여울/scripts/screenshot_demo/en.json",
+  "-demoPhotos",
+  "$MEDIA",
   "-demoScreen",
-  "list",
+  "trip",
+  "-demoTimeline",
+  "2",
   "-hasSeenOnboarding",
   "YES",
   "-leeo.celebration.done",
@@ -24,7 +28,51 @@
  "steps": [
   [
    "wait",
-   1
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   0.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   4
   ]
  ]
 }

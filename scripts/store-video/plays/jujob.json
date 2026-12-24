@@ -19,7 +19,49 @@
  "steps": [
   [
    "wait",
-   1
+   2
+  ],
+  [
+   "tap",
+   "One More Hype"
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Feeling Down"
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "One More Hype"
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Saved Hype"
+  ],
+  [
+   "wait",
+   3
   ]
- ]
+ ],
+ "screen": "<img[^>]*?src=\"([^\"]+)\"",
+ "creative": {
+  "script": "make_store_images.py",
+  "html": "search_body",
+  "draw": "mod.render(mod.search_body(lang), 3840, 2560, out, f'{lang} search', phone_scale=1.2)"
+ },
+ "creative_lang": {
+  "en-US": "en",
+  "en-GB": "en-GB"
+ }
 }
