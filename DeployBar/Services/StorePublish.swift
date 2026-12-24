@@ -902,6 +902,7 @@ enum StorePublish {
                           StorePublish.encryptionTodo)
             }
         }
+        let video = info.platform == .iOS ? try await ensureSearchVideo(app, appId: appId, version: v, onLog: onLog) : ""
         let submissionId: String
         if let open = try await ASCClient.openSubmission(appId: appId, platform: info.platform) {
             if open.state == "UNRESOLVED_ISSUES" {
@@ -918,7 +919,7 @@ enum StorePublish {
                                e.localizedDescription])
                 }
                 onLog("✅ v\(v.versionString) 심사 다시 제출 완료")
-                return "v\(v.versionString) 를 심사에 다시 제출했습니다"
+                return "v\(v.versionString) 를 심사에 다시 제출했습니다\(video)"
             }
             if open.submitted {
                 throw err(app, "심사 제출", "이미 제출돼 있습니다 (\(open.state))",
@@ -972,7 +973,33 @@ enum StorePublish {
         if nom.message != "\(Nomination.relPath) 없음" {
             onLog("\(nom.warning ? "⚠️ " : "⭐️") \(nom.message)\(nom.id.map { " · \($0)" } ?? "")")
         }
-        return "v\(v.versionString) 를 심사에 제출했습니다"
+        return "v\(v.versionString) 를 심사에 제출했습니다\(video)"
+    }
+
+    /// 검색 결과 영상이 스토어에 정말 걸렸는지 (→ SearchVideo.swift). 안 걸렸으면 한 번 다시 올리고, 그래도 없으면 던진다.
+    /// 돌려주는 글은 결과 줄 끝에 붙는다.
+    private static func ensureSearchVideo(_ app: ManagedApp, appId: String, version v: ASCClient.Version,
+                                          onLog: @escaping (String) -> Void) async throws -> String {
+        let wait = Options().previewWait
+        var r = try await SearchVideo.settled(app.path, versionId: v.id, wait: wait, onLog: onLog)
+        if !r.wrong.isEmpty {
+            onLog("🎞  검색 결과 영상이 걸리지 않은 언어 \(r.wrong.count)개 — 다시 올립니다")
+            var o = Options(); o.shotMode = .sync
+            var rep = Report()
+            try await pushCreatives(app, appId: appId, version: v, poster: AppRepo.resolve(app).previewPoster,
+                                    options: o, report: &rep, onLog: onLog)
+            for w in rep.warnings { onLog("   ⚠️  \(w)") }
+            r = try await SearchVideo.settled(app.path, versionId: v.id, wait: wait, onLog: onLog)
+        }
+        SearchVideo.lines(r).forEach(onLog)
+        guard r.wrong.isEmpty, r.processing.isEmpty else {
+            let n = r.wrong.count + r.processing.count
+            throw err(app, "심사 제출", "검색 결과 영상이 \(n)개 언어에 걸리지 않아 내지 않았습니다",
+                      r.wrong.map { "\(Locales.displayName($0.locale)): \($0.why)" }
+                      + ["`DeployBar --publish \(app.name)` 으로 다시 올린 뒤 `--submit \(app.name)` 으로 내세요",
+                         "심사가 시작되면 영상은 심사를 취소해야만 바꿀 수 있습니다"])
+        }
+        return " · " + r.summary
     }
 
     /// 아직 애플에 안 낸 인앱 구매 · 구독을 이번 심사에 싣는다. **하나라도 못 실으면 던진다** — 버전만 내면
@@ -1650,7 +1677,8 @@ extension StorePublish {
             out.submitted = true
             let tail = r.autoRelease ? "통과하면 바로 출시" : "통과 뒤 [출시] 는 사람이"
             onStage(.submit, .done, "\(msg) · \(tail)")
-            out.summary = "v\(version) (build \(build)) 심사 제출 완료 — \(tail)"
+            let video = msg.range(of: " · 검색 결과 영상").map { String(msg[$0.lowerBound...]) } ?? ""
+            out.summary = "v\(version) (build \(build)) 심사 제출 완료 — \(tail)\(video)"
         } catch {
             let why = (error as? DeployError)?.title ?? reason(error)
             onStage(.submit, .failed, why)

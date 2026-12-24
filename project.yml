@@ -56,7 +56,8 @@ schemes:
             fi
             pkill -x DeployBar
             for _ in $(seq 40); do pgrep -x DeployBar >/dev/null || break; sleep 0.25; done
-            rsync -a --delete "$APP/" "$DEST/" && open "$DEST"
+            # 빌드 설정 환경변수(IPHONEOS_DEPLOYMENT_TARGET 등)를 물려주지 않는다 — 물려받은 DeployBar 는 맥 빌드 · 업로드가 깨졌다
+            rsync -a --delete "$APP/" "$DEST/" && env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin:/usr/sbin:/sbin open "$DEST"
     run:
       config: Debug
     archive:
