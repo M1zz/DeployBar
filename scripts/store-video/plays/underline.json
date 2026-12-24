@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/밑줄",
+ "project": "BookmarkShot.xcodeproj",
+ "scheme": "BookmarkShot",
+ "bundle": "com.leeo.bookmarkshot",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "library",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

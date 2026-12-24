@@ -1,0 +1,24 @@
+{
+ "root": "~/Documents/workspace/Auto/트랙폰",
+ "project": "TrackpadRemote.xcodeproj",
+ "scheme": "TrackpadRemote",
+ "bundle": "com.leeo.TrackpadRemote",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-screenshotState",
+  "connected",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

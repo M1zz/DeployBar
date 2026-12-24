@@ -1,0 +1,27 @@
+{
+ "root": "~/Documents/workspace/Auto/우리집 가정법원",
+ "project": "FamilyCourt.xcodeproj",
+ "scheme": "FamilyCourt",
+ "bundle": "com.family.familycourt",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-FCScene",
+  "home",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

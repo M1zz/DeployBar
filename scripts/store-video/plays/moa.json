@@ -1,0 +1,31 @@
+{
+ "root": "~/Documents/workspace/Auto/보내죠",
+ "project": "Moa.xcodeproj",
+ "scheme": "Moa",
+ "bundle": "com.leeo.moa",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-moa-screenshots",
+  "-moa-open-first",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "photos"
+ ],
+ "fresh": true,
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

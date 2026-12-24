@@ -1,0 +1,29 @@
+{
+ "root": "~/Documents/workspace/Auto/골드위크",
+ "project": "Goldweek.xcodeproj",
+ "scheme": "Goldweek",
+ "bundle": "com.Ysoup.LeaveWise",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotMode",
+  "YES",
+  "-screenshotTab",
+  "home",
+  "-isPro",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

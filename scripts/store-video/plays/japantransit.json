@@ -1,0 +1,27 @@
+{
+ "root": "~/Documents/workspace/Auto/일본길찾기",
+ "project": "JapanTransit.xcodeproj",
+ "scheme": "JapanTransit",
+ "bundle": "com.leeo.japantransit",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

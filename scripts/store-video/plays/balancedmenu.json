@@ -1,0 +1,26 @@
+{
+ "root": "~/Documents/workspace/code/BalancedMenu/BalancedMenu",
+ "project": "BalancedMenu.xcodeproj",
+ "scheme": "BalancedMenu",
+ "bundle": "com.leeo.balancedmenu",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-ScreenshotTab",
+  "weekly",
+  "-ScreenshotGeneratePlan",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

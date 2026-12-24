@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/조물조물",
+ "project": "Jomul.xcodeproj",
+ "scheme": "Jomul",
+ "bundle": "com.leeo.jomul",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "env": {
+  "JOMUL_STAGE": "3"
+ },
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

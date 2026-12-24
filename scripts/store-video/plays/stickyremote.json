@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/StickyPresenter/StickyPresenterRemote",
+ "project": "StickyPresenterRemote.xcodeproj",
+ "scheme": "StickyPresenterRemote",
+ "bundle": "com.leeo.StickyPresenter",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotDemo",
+  "timer",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

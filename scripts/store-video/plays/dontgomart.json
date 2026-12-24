@@ -1,0 +1,66 @@
+{
+ "root": "~/Documents/workspace/Auto/돈꼬마트",
+ "project": "DontGoMart.xcodeproj",
+ "scheme": "DontGoMart",
+ "bundle": "com.leeo.DontGoMart",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotScreen",
+  "main",
+  "-leeo.celebration.done",
+  "(welcome)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "at",
+   0.4,
+   0.17
+  ],
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "tap",
+   "Next month"
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "tap",
+   "Next month"
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "tap",
+   "Done"
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "tap",
+   "Tell people around you about closures"
+  ],
+  [
+   "wait",
+   3.2
+  ]
+ ]
+}

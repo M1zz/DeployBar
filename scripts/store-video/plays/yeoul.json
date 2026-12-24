@@ -1,0 +1,30 @@
+{
+ "root": "~/Documents/workspace/Auto/여울",
+ "project": "Yeoul.xcodeproj",
+ "scheme": "Yeoul",
+ "bundle": "com.leeo.yeoul",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-localOnly",
+  "-demoSeed",
+  "/Users/leeo/Documents/workspace/Auto/여울/scripts/screenshot_demo/en.json",
+  "-demoScreen",
+  "list",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

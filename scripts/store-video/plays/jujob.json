@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/오늘의 주접",
+ "project": "Jujob.xcodeproj",
+ "scheme": "Jujob",
+ "bundle": "com.leeo.JuJob",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-JujobDemo",
+  "main",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

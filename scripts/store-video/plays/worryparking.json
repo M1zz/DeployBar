@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/걱정주차장",
+ "project": "WorryParking.xcodeproj",
+ "scheme": "WorryParking",
+ "bundle": "com.devkoan.worryparking",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotScene",
+  "lot",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

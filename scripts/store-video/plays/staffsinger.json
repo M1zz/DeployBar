@@ -1,0 +1,30 @@
+{
+ "root": "~/Documents/workspace/Auto/초견",
+ "project": "StaffSinger.xcodeproj",
+ "scheme": "StaffSinger",
+ "bundle": "com.devkoan.StaffSinger",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotScene",
+  "piano",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "microphone"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

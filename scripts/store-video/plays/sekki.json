@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/세끼",
+ "project": "RoutineCamera.xcodeproj",
+ "scheme": "RoutineCamera",
+ "bundle": "com.ysoup.RoutineCamera",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

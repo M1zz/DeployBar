@@ -1,0 +1,26 @@
+{
+ "root": "~/Documents/workspace/Auto/욕망의 무지개",
+ "project": "ScheduleDensityApp.xcodeproj",
+ "scheme": "ScheduleDensityApp",
+ "bundle": "com.example.ScheduleDensityApp",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-uiTesting",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

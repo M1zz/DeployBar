@@ -1,0 +1,24 @@
+{
+ "root": "~/Documents/workspace/Auto/조주기능사실기",
+ "project": "BartenderPractice.xcodeproj",
+ "scheme": "BartenderPractice",
+ "bundle": "com.leeo.BartenderPractice",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "home",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

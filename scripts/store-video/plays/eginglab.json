@@ -1,0 +1,38 @@
+{
+ "root": "~/Documents/workspace/Auto/박태공",
+ "project": "EgingLab.xcodeproj",
+ "scheme": "EgingLab",
+ "bundle": "com.leeo.EgingLab",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-scene",
+  "ready",
+  "-hour",
+  "dusk",
+  "-sky",
+  "fair",
+  "-viewTilt",
+  "0.15",
+  "-hasPumped",
+  "YES",
+  "-hasWound",
+  "YES",
+  "-hasSnapped",
+  "YES",
+  "-money",
+  "84000",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

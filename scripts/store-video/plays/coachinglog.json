@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/코칭일지",
+ "project": "KACCoachingLog.xcodeproj",
+ "scheme": "KACCoachingLog",
+ "bundle": "com.leeo.KACCoachingLog",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-screenshotSeed",
+  "-screenshotCert",
+  "acc",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

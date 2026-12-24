@@ -1,0 +1,31 @@
+{
+ "root": "~/Documents/workspace/Auto/말문",
+ "project": "IndonesianSmallTalk.xcodeproj",
+ "scheme": "IndonesianSmallTalk",
+ "bundle": "com.devkoan.IndonesianSmallTalk",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "home",
+  "-ScreenshotLearning",
+  "id",
+  "-drive.voice",
+  "NO",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "root": "~/Documents/workspace/Auto/햇빛바라기",
+ "project": "SunlightTracker.xcodeproj",
+ "scheme": "SunlightTracker",
+ "bundle": "com.leeo.sunflower",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotIdle",
+  "YES",
+  "-ScreenshotTab",
+  "0",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

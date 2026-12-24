@@ -1,0 +1,30 @@
+{
+ "root": "~/Documents/workspace/Auto/셔터링크",
+ "project": "ShutterLink.xcodeproj",
+ "scheme": "ShutterLink",
+ "bundle": "com.devkoan.shutterlink",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "camera",
+  "photos",
+  "microphone"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "root": "~/Documents/workspace/Auto/불타는내인생",
+ "project": "BurningParchment.xcodeproj",
+ "scheme": "BurningParchment",
+ "bundle": "com.burningparchment.app",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-skipNotifications",
+  "YES",
+  "-skipOnboarding",
+  "YES",
+  "-hideTips",
+  "YES",
+  "-seedDemo",
+  "YES",
+  "-forcePro",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "fresh": true,
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

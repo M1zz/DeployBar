@@ -1,0 +1,26 @@
+{
+ "root": "~/Documents/workspace/Auto/쿨타임",
+ "project": "CoolTime.xcodeproj",
+ "scheme": "CoolTime",
+ "bundle": "com.Ysoup.CoolTime",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-hasCompletedOnboarding",
+  "YES",
+  "-screenshotSeed",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

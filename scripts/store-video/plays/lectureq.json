@@ -1,0 +1,27 @@
+{
+ "root": "~/Documents/workspace/Auto/질문노트",
+ "project": "LectureQ.xcodeproj",
+ "scheme": "LectureQ",
+ "bundle": "com.lectureq.LectureQ",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-DemoMode",
+  "YES",
+  "-DemoScreen",
+  "list",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

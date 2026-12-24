@@ -1,0 +1,30 @@
+{
+ "root": "~/Documents/workspace/Auto/벅뚜벅뚜",
+ "project": "FootprintDiary.xcodeproj",
+ "scheme": "FootprintDiary",
+ "bundle": "com.leeo.FootprintDiary",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-demoSeed",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location",
+  "motion"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

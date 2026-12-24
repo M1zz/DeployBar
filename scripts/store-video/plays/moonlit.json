@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/달빛 오락실",
+ "project": "MoonlitOrder.xcodeproj",
+ "scheme": "MoonlitOrder",
+ "bundle": "com.example.MoonlitOrder",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

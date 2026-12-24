@@ -1,0 +1,22 @@
+{
+ "root": "~/Documents/workspace/code/ManmulPouch",
+ "project": "ManmulPouch.xcodeproj",
+ "scheme": "ManmulPouch",
+ "bundle": "com.leeo.manmulpouch",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

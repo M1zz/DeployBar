@@ -1,0 +1,24 @@
+{
+ "root": "~/Documents/workspace/개발중/korea-pay-ready/ios",
+ "project": "KoreaPayReady.xcodeproj",
+ "scheme": "KoreaPayReady",
+ "bundle": "com.ysoup.KoreaPayReady",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

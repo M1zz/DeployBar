@@ -1,0 +1,29 @@
+{
+ "root": "~/Documents/workspace/Auto/마이파이",
+ "project": "WifiSnap.xcodeproj",
+ "scheme": "WifiSnap",
+ "bundle": "com.leeo.wifisnap",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "saved",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location",
+  "camera"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

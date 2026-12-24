@@ -1,0 +1,26 @@
+{
+ "root": "~/Documents/workspace/Auto/달빛",
+ "project": "Dalbit.xcodeproj",
+ "scheme": "Dalbit",
+ "bundle": "com.leeo.LullabyRecipe",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-devPremium",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

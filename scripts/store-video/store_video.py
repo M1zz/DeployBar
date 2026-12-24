@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""스토어 영상 둘을 만든다. 앱 미리보기(스크린샷 맨 앞)와 검색 결과. 앱 코드는 건드리지 않는다.
+
+  store_video.py build <장면>             앱을 시뮬레이터용으로 빌드해 캐시에 .app 만 남긴다(찌꺼기는 지운다)
+  store_video.py record <장면> [--dump]   설치된 앱을 움직이며 녹화한다. --dump 는 화면에 있는 단추 이름을 찍는다
+  store_video.py make <장면>              녹화본으로 두 영상을 만든다
+  store_video.py install <장면>           다 본 영상을 앱 레포에 넣는다
+      <앱>/docs/screenshots/preview/<로케일>/app-preview.mp4   886x1920, 15~30초
+      <앱>/docs/screenshots/creative/<로케일>/search.mp4       3840x2560, 5~30초
+  store_video.py fit <장면> [로케일]      검색 결과 그림에서 폰 화면 자리만 찾아 본다
+
+install 전까지는 ~/Library/Caches/store-video/out/<장면>/ 에 있다.
+장면은 plays/<이름>.json: root(앱 폴더) · project · scheme · bundle · lang(앱 언어) · locales(스토어 로케일들)
+                        · args · env · grant(권한) · fresh(새로 깔기) · prepare(예시 데이터 명령) · setup · steps  (동작은 Runner/Play.swift)
+
+검색 결과 영상의 글 · 바탕 · 기기 그림은 앱의 make_creative_assets.py 가 그린 search.png 와 같다. 폰 화면만 움직인다.
+"""
+import fcntl, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+
+VENV = pathlib.Path.home() / "Library/Caches/store-video/venv"      # numpy · pillow 는 여기에만 깐다
+if pathlib.Path(sys.prefix) != VENV:
+    if not (VENV / "bin/python").exists():
+        subprocess.run([sys.executable, "-m", "venv", VENV], check=True)
+        subprocess.run([VENV / "bin/pip", "-q", "install", "numpy", "pillow"], check=True)
+    os.execv(VENV / "bin/python", [str(VENV / "bin/python"), *sys.argv])
+
+sys.dont_write_bytecode = True      # 남의 레포에 __pycache__ 를 남기지 않는다
+import numpy as np
+from PIL import Image
+
+HERE = pathlib.Path(__file__).resolve().parent
+DEVICE = os.environ.get("DEVICE", "98C7FA73-F54A-4FD3-8B18-8E62E4823898")   # Shot iPhone 16 Pro Max
+DD = pathlib.Path(os.environ.get("STORE_VIDEO_DD", pathlib.Path.home() / "Library/Caches/store-video"))
+HEAVY = pathlib.Path.home() / ".claude/locks/heavy.lock"
+BT709 = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+ENCODE = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-profile:v", "high", "-r", "30",
+          "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+          "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart"]
+SILENCE = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+
+
+def sh(*cmd, **kw):
+    return subprocess.run([str(c) for c in cmd], check=kw.pop("check", True), capture_output=True, text=True, **kw)
+
+
+def load(name):
+    path = pathlib.Path(name) if name.endswith(".json") else HERE / "plays" / f"{name}.json"
+    play = json.loads(path.read_text())
+    play["root"] = pathlib.Path(play["root"]).expanduser()
+    play["out"] = DD / "out" / path.stem      # 보고 나서 install 로 레포에 넣는다
+    return path, play
+
+
+def raw(play):
+    return play["out"] / "raw" / play.get("lang", "en") / "demo.mp4"
+
+
+APPS = DD / "apps"
+
+
+def build(name):
+    path, play = load(name)
+    tmp = DD / "build"
+    shutil.rmtree(tmp, ignore_errors=True)
+    r = sh("xcodebuild", "-project", play["root"] / play["project"], "-scheme", play["scheme"], "-configuration", "Debug",
+           "-destination", f"id={DEVICE}", "-derivedDataPath", tmp, "-clonedSourcePackagesDirPath", DD / "packages",
+           "-skipMacroValidation", "-skipPackagePluginValidation", "build", check=False)
+    if r.returncode: sys.exit("\n".join(list(dict.fromkeys(l for l in r.stdout.splitlines() if "error:" in l))[:8]) or r.stderr[-800:])
+    for app in (tmp / "Build/Products/Debug-iphonesimulator").glob("*.app"):
+        got = sh("plutil", "-extract", "CFBundleIdentifier", "raw", app / "Info.plist").stdout.strip()
+        if got == play["bundle"]:
+            APPS.mkdir(exist_ok=True); shutil.rmtree(APPS / f"{path.stem}.app", ignore_errors=True)
+            shutil.move(app, APPS / f"{path.stem}.app"); break
+    else: sys.exit(f"빌드에 {play['bundle']} 앱이 없다")
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"빌드 {path.stem}")
+
+
+# ── 녹화 ──────────────────────────────────────────────────────────────
+def record(name, dump):
+    path, play = load(name)
+    run = ["xcodebuild", "-project", HERE / "StoreVideo.xcodeproj", "-scheme", "StoreVideo", "-derivedDataPath", DD,
+           "-destination", f"id={DEVICE}"]
+    if not list(DD.glob("Build/Products/*.xctestrun")):
+        sh("xcodegen", "generate", "-s", HERE / "project.yml", "-p", HERE)
+        r = sh(*run, "build-for-testing", check=False)
+        if r.returncode: sys.exit("\n".join(l for l in r.stdout.splitlines() if "error:" in l))
+    sh("xcrun", "simctl", "boot", DEVICE, check=False)
+    sh("xcrun", "simctl", "bootstatus", DEVICE, "-b")
+    sh("xcrun", "simctl", "ui", DEVICE, "appearance", play.get("appearance", "light"))
+    sh("xcrun", "simctl", "status_bar", DEVICE, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiMode", "active",
+       "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "charged", "--batteryLevel", "100")
+    app = APPS / f"{path.stem}.app"
+    if not app.exists(): sys.exit(f"먼저 빌드한다: store_video.py build {path.stem}")
+    if play.get("fresh"): sh("xcrun", "simctl", "uninstall", DEVICE, play["bundle"], check=False)
+    sh("xcrun", "simctl", "install", DEVICE, app)
+    for p in play.get("grant", []): sh("xcrun", "simctl", "privacy", DEVICE, "grant", p, play["bundle"], check=False)
+
+    if play.get("prepare"):      # 예시 데이터 넣기 등. DEVICE · DATA(앱 데이터 폴더) · APP 을 쓸 수 있다
+        data = sh("xcrun", "simctl", "get_app_container", DEVICE, play["bundle"], "data").stdout.strip()
+        sh("zsh", "-c", play["prepare"], cwd=play["root"], env={**os.environ, "DEVICE": DEVICE, "DATA": data, "APP": str(app)})
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="store-video-"))
+    lang = play.get("lang", "en")
+    play["args"] = play.get("args", []) + ["-AppleLanguages", f"({lang})", "-AppleLocale", play.get("locale", "en_US")]
+    (tmp / "play.json").write_text(json.dumps({k: v for k, v in play.items() if k not in ("root", "out")}, ensure_ascii=False))
+    mov = tmp / "all.mov"
+    rec = subprocess.Popen(["xcrun", "simctl", "io", DEVICE, "recordVideo", "--codec", "h264", "--force", str(mov)],
+                           stderr=subprocess.DEVNULL)
+    r = sh(*run, "test-without-building", check=False,
+           env={**os.environ, "TEST_RUNNER_PLAY": str(tmp / "play.json"), "TEST_RUNNER_PLAY_DUMP": "1" if dump else "0"})
+    rec.send_signal(2); rec.wait()
+    for tree in re.finditer(r"TREE\n(.*?)ENDTREE", r.stdout, re.S) if dump or r.returncode else []:
+        print("── 화면")
+        seen = re.findall(r"(Button|Cell|Switch|TextField|TextView|SearchField|Slider|Key|SegmentedControl), 0x\w+, \{\{([-\d.]+), ([-\d.]+)\}, \{([\d.]+), ([\d.]+)\}\}(.*)", tree[1])
+        print("\n".join(f"{k} ({(float(x) + float(w) / 2) / 440:.2f},{(float(y) + float(h) / 2) / 956:.2f}){rest[:110]}" for k, x, y, w, h, rest in seen))
+    if r.returncode:
+        sys.exit("\n".join(dict.fromkeys(l for l in r.stdout.splitlines() if "error:" in l)) or r.stdout[-800:])
+    out = raw(play); out.parent.mkdir(parents=True, exist_ok=True)
+    t0 = pink_end(mov)
+    a, b = (t0 + float(t) for t in re.search(r"CUT ([\d.]+) ([\d.]+)", r.stdout).groups())
+    full = tmp / "full.mp4"
+    sh("ffmpeg", "-v", "error", "-y", "-i", mov, "-vf", f"fps=30,trim={a}:{b},setpts=PTS-STARTPTS", "-an",
+       "-c:v", "libx264", "-crf", "12", "-preset", "veryfast", "-pix_fmt", "yuv420p", full)
+    keep = tighten(full, play.get("length", 16))
+    sh("ffmpeg", "-v", "error", "-y", "-i", full, "-vf", f"select='{keep}',setpts=N/30/TB", "-an",
+       "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", out)
+    sheet(out, tmp / "sheet.png")
+    print(f"녹화 {b - a:.1f}초 → {duration(out):.1f}초  {out}\n훑어보기 {tmp / 'sheet.png'}")
+
+
+def pink_end(mov):
+    """표시 화면(분홍)이 걷히기 시작하는 때. 여기서부터 Play 가 잰 시간만큼 뒤가 장면이다."""
+    w, h, fps = 66, 143, 30
+    data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(mov), "-vf", f"fps={fps},scale={w}:{h}", "-f", "rawvideo",
+                           "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    f = np.frombuffer(data, np.uint8).reshape(-1, h, w, 3).astype(int)
+    pink = ((f[..., 0] > 190) & (f[..., 1] < 90) & (f[..., 2] > 190)).mean((1, 2))
+    full = np.flatnonzero(pink > .9)
+    if not len(full): sys.exit("표시 화면을 못 찾았다")
+    return full[-1] / fps
+
+
+def tighten(video, target):
+    """멈춘 화면이 긴 곳만 줄여 target 초에 맞춘다(Mac 이 바쁘면 동작 사이가 늘어진다). 움직이는 장면은 그대로 둔다."""
+    w, h = 110, 240
+    data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"scale={w}:{h}", "-f", "rawvideo",
+                           "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+    f = np.frombuffer(data, np.uint8).reshape(-1, h, w).astype(int)
+    still = np.r_[False, np.abs(np.diff(f, axis=0)).max((1, 2)) < 6]
+    runs, n = [], 0
+    while n < len(still):
+        m = n
+        while m < len(still) and still[m]: m += 1
+        if m > n: runs.append((n, m))
+        n = max(m, n + 1)
+    size = lambda cap: len(still) - sum(max(0, b - a - cap) for a, b in runs)
+    cap = next((c for c in range(24, 300) if size(c) >= target * 30), 10_000)
+    cut = [(a + cap, b - 1) for a, b in runs if b - a > cap]
+    return "not(" + ("+".join(f"between(n,{a},{b})" for a, b in cut) or "0") + ")"
+
+
+def sheet(video, out):
+    n = 12; d = duration(video)
+    sh("ffmpeg", "-v", "error", "-y", "-i", video, "-vf", f"fps={n / d:.4f},scale=220:-1,tile={n // 2}x2", "-frames:v", "1", out)
+
+
+def duration(video):
+    return float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video).stdout)
+
+
+# ── 검색 결과 그림에서 폰 화면 자리 찾기 ──────────────────────────────────
+class Out(type(pathlib.Path())):
+    # 앱 스크립트는 그린 파일을 레포 기준 경로로 말한다. 임시 폴더라 레포 밖이어도 멈추지 않게 한다
+    def relative_to(self, *a, **k):
+        try: return super().relative_to(*a, **k)
+        except ValueError: return self
+
+
+def creative(play):
+    path = play["root"] / "scripts/make_creative_assets.py"
+    os.chdir(play["root"])
+    sys.path.insert(0, str(path.parent))
+    spec = importlib.util.spec_from_file_location("creative", path)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+
+def app_lang(mod, locale):
+    """스토어 로케일(en-US) → 앱 스크립트의 언어 키(en)"""
+    table = getattr(mod, "STORE", None) or getattr(mod, "LOCALES", None) or {}
+    keys = [k for k, v in table.items() if v == locale] if isinstance(table, dict) else []
+    known = getattr(mod, "SEARCH", None) or {}
+    return next((k for k in [*keys, locale, locale.split("-")[0]] if not known or k in known), locale.split("-")[0])
+
+
+def fit(play, tmp, locale="en-US"):
+    """폰 화면 그림을 검정 · 흰색 · 좌표색으로 바꿔 세 번 그린다. 바탕, 화면 모양(투명도), 자리를 한꺼번에 얻는다."""
+    mod = creative(play)
+    lang = play.get("creative_lang", {}).get(locale) or app_lang(mod, locale)
+    original = mod.search_html
+    pattern = re.compile(play.get("screen", r'class="phone"[^>]*>\s*(?:<div[^>]*>\s*)*<img[^>]*?src="([^"]+)"'))
+    def shot(kind):
+        def patched(*a, **k):
+            html = original(*a, **k)
+            m = pattern.search(html)
+            if not m: sys.exit("검색 결과 그림에서 폰을 못 찾았다")
+            from urllib.parse import unquote, urlparse
+            size = Image.open(unquote(urlparse(m[1]).path)).size if not m[1].startswith("data:") else (1320, 2868)
+            w, h = size
+            img = np.zeros((h, w, 3), np.uint8)
+            if kind == "white": img[:] = 255
+            if kind == "uv":
+                img[..., 0] = np.linspace(0, 255, w)[None, :]; img[..., 1] = np.linspace(0, 255, h)[:, None]
+            f = tmp / f"{kind}-screen.png"; Image.fromarray(img).save(f)
+            shot.size = size
+            return html[:m.start(1)] + f.as_uri() + html[m.end(1):]
+        mod.search_html = patched
+        mod.OUT = Out(tmp / kind)
+        mod.render(lang, "search")
+        return np.asarray(Image.open(next(pathlib.Path(tmp / kind).rglob("search.*"))).convert("RGB")).astype(float)
+    black, white, uv = shot("black"), shot("white"), shot("uv")
+    alpha = (white - black).mean(2) / 255
+    solid = alpha > .99
+    ys, xs = np.nonzero(solid)
+    step = max(1, len(ys) // 200_000)
+    ys, xs = ys[::step], xs[::step]
+    A = np.stack([xs + .5, ys + .5, np.ones(len(xs))], 1)
+    u = np.linalg.lstsq(A, uv[ys, xs, 0] / 255, rcond=None)[0]
+    v = np.linalg.lstsq(A, uv[ys, xs, 1] / 255, rcond=None)[0]
+    M = np.array([u, v, [0, 0, 1]])
+    corner = lambda x, y: (np.linalg.inv(M) @ [x, y, 1])[:2]
+    p0, p1, p2 = corner(0, 0), corner(1, 0), corner(0, 1)
+    angle = np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0]))
+    Image.fromarray(black.astype(np.uint8)).save(tmp / "bg.png")
+    Image.fromarray((alpha.clip(0, 1) * 255).round().astype(np.uint8)).save(tmp / "mask.png")
+    return p0, p1, p2, angle, black.shape[1], black.shape[0]
+
+
+def make(name):
+    _, play = load(name)
+    video = raw(play)
+    shots = play["out"]
+    d = duration(video)
+    if not 12 <= d <= 30: sys.exit(f"녹화가 {d:.1f}초다. 15~30초로 맞춘다")
+    total = max(d, 15.4)          # 애플 하한 15초
+    hold = f"tpad=stop_mode=clone:stop_duration={total - d + .1:.2f}"
+    done = {}                     # 바탕이 같은 언어는 다시 그리지 않는다
+    preview = None
+    for loc in play.get("locales", ["en-US"]):
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="store-video-"))
+        pv = shots / "preview" / loc / "app-preview.mp4"; sv = shots / "creative" / loc / "search.mp4"
+        pv.parent.mkdir(parents=True, exist_ok=True); sv.parent.mkdir(parents=True, exist_ok=True)
+        if preview: shutil.copyfile(preview, pv)
+        else:
+            sh("ffmpeg", "-v", "error", "-y", "-i", video, *SILENCE, "-vf",
+               f"{hold},scale=886:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=886:1920,setsar=1,format=yuv420p,{BT709}",
+               "-map", "0:v", "-map", "1:a", "-t", f"{total:.2f}", *ENCODE, pv)
+            preview = pv
+        p0, p1, p2, angle, W, H = fit(play, tmp, loc)
+        key = (tmp / "bg.png").read_bytes()
+        if key in done: shutil.copyfile(done[key], sv); continue
+        mask = Image.open(tmp / "mask.png")
+        if abs(angle) < .1:       # 폰이 서 있으면 화면 자리만 잘라 붙인다
+            x, y, w, h = (int(round(t)) for t in (p0[0], p0[1], p1[0] - p0[0], p2[1] - p0[1]))
+            l, t, r, b = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+            place = f"scale={w}:{h}:flags=lanczos,crop={r - l}:{b - t}:{l - x}:{t - y}:exact=1"
+            mask.crop((l, t, r, b)).save(tmp / "mask.png")
+        else:                     # 기운 폰은 네 귀퉁이가 놓일 자리로 눕힌다
+            l = t = 0
+            q = ":".join(f"{v:.2f}" for p in (p0, p1, p2, p1 + p2 - p0) for v in p)
+            place = f"scale={W}:{H}:flags=lanczos,format=yuv444p,perspective={q}:sense=destination:interpolation=cubic"
+        sh("ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", tmp / "bg.png", "-i", video,
+           "-loop", "1", "-framerate", "30", "-i", tmp / "mask.png", *SILENCE, "-filter_complex",
+           f"[1:v]fps=30,{hold},{place},format=yuv444p[v];[2:v]format=gray[m];[v][m]alphamerge[s];"
+           f"[0:v]format=yuv444p[g];[g][s]overlay={l}:{t}:format=yuv444,format=yuv420p,{BT709}[o]",
+           "-map", "[o]", "-map", "3:a", "-t", f"{total:.2f}", *ENCODE, sv)
+        done[key] = sv
+        sh("ffmpeg", "-v", "error", "-y", "-ss", f"{total / 2:.1f}", "-i", sv, "-frames:v", "1", "-vf", "scale=900:-1", tmp / "one.png")
+        print(f"{loc} {total:.1f}초 {sv.stat().st_size / 1e6:.0f}MB 한 장 {tmp / 'one.png'}")
+
+
+def install(name):
+    """본 영상을 앱 레포의 docs/screenshots 로 옮긴다. 커밋은 사람이(또는 부른 쪽이) 한다."""
+    _, play = load(name)
+    for f in play["out"].rglob("*.mp4"):
+        to = play["root"] / "docs/screenshots" / f.relative_to(play["out"])
+        to.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, to); print(to)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3: sys.exit(__doc__)
+    DD.mkdir(parents=True, exist_ok=True)
+    cmd, name = sys.argv[1:3]
+    if cmd in ("build", "record"):       # 빌드 · 시뮬레이터는 이 Mac 의 다른 세션과 한 줄로 선다
+        HEAVY.parent.mkdir(parents=True, exist_ok=True)
+        lock = open(HEAVY, "a"); fcntl.flock(lock, fcntl.LOCK_EX)
+    if cmd == "build": build(name)
+    elif cmd == "record": record(name, "--dump" in sys.argv)
+    elif cmd == "make": make(name)
+    elif cmd == "install": install(name)
+    elif cmd == "fit":
+        t = pathlib.Path(tempfile.mkdtemp(prefix="store-video-"))
+        p0, p1, p2, angle, W, H = fit(load(name)[1], t, sys.argv[3] if len(sys.argv) > 3 else "en-US"); print(p0.round(1), p1.round(1), p2.round(1), f"{angle:.2f}°", W, H)
+    else: sys.exit(__doc__)

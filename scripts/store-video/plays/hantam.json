@@ -1,0 +1,25 @@
+{
+ "root": "~/Documents/workspace/Auto/한땀",
+ "project": "Hantam.xcodeproj",
+ "scheme": "Hantam",
+ "bundle": "com.leeo.PixelMe",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-HantamScene",
+  "home",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

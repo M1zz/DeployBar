@@ -1,0 +1,29 @@
+{
+ "root": "~/Documents/workspace/Auto/실수100",
+ "project": "JuniorDevMistakes.xcodeproj",
+ "scheme": "JuniorDevMistakes",
+ "bundle": "com.leeo.JuniorDevMistakes",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotScene",
+  "home",
+  "-isPremiumUnlocked",
+  "YES",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "root": "~/Documents/workspace/Auto/일행",
+ "project": "Hapryu.xcodeproj",
+ "scheme": "Hapryu",
+ "bundle": "com.leeo.hapryu",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-sample",
+  "-nocloud",
+  "-sheet",
+  "plan",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "fresh": true,
+ "steps": [
+  [
+   "wait",
+   1
+  ]
+ ]
+}
