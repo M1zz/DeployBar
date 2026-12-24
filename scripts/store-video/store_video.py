@@ -371,6 +371,7 @@ def install(name):
     """본 영상을 앱 레포의 docs/screenshots 로 옮긴다. 커밋은 사람이(또는 부른 쪽이) 한다."""
     _, play = load(name)
     for f in play["out"].rglob("*.mp4"):
+        if "raw" in f.relative_to(play["out"]).parts: continue      # 녹화 원본은 캐시에만 둔다
         to = play["root"] / "docs/screenshots" / f.relative_to(play["out"])
         to.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, to); print(to)
 
