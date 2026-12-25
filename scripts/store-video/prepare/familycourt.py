@@ -6,4 +6,4 @@ tr = c.tr      # 앱의 번역 키가 "%lld민사%lld호" 에서 "%@민사%@호"
 c.tr = lambda key, lang: tr(key if key in c.CATALOG else key.replace("%lld", "%@"), lang)
 docs = pathlib.Path(os.environ["DATA"]) / "Documents"
 docs.mkdir(parents=True, exist_ok=True)
-(docs / "familycourt.json").write_text(json.dumps(c.demo_state("en"), ensure_ascii=False), encoding="utf-8")
+(docs / "familycourt.json").write_text(json.dumps(c.demo_state(os.environ["SHOT_LANG"]), ensure_ascii=False), encoding="utf-8")

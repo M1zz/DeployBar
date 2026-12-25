@@ -10,7 +10,7 @@
  ],
  "args": [
   "-ScreenshotSeed",
-  "/tmp/store-video-underline/seed.json",
+  "/tmp/store-video-underline/{lang}/seed.json",
   "-ScreenshotScene",
   "library",
   "-leeo.celebration.done",

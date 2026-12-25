@@ -14,7 +14,7 @@
   "-shotTab",
   "0",
   "-shotCurrency",
-  "USD",
+  "{word}",
   "-leeo.celebration.done",
   "(welcome,tier.pro)",
   "-LeeoSaleOff",
@@ -73,5 +73,31 @@
    "wait",
    2.6
   ]
- ]
+ ],
+ "words": {
+  "en": "USD",
+  "ko": "KRW",
+  "ja": "JPY",
+  "ru": "RUB",
+  "sv": "SEK",
+  "nb": "NOK",
+  "da": "DKK",
+  "pl": "PLN",
+  "cs": "CZK",
+  "tr": "TRY",
+  "th": "THB",
+  "vi": "VND",
+  "id": "IDR",
+  "ar": "SAR",
+  "zh-Hans": "CNY",
+  "zh-Hant": "TWD",
+  "pt-BR": "BRL",
+  "es": "EUR",
+  "de": "EUR",
+  "fr": "EUR",
+  "it": "EUR",
+  "el": "EUR",
+  "fi": "EUR",
+  "nl": "EUR"
+ }
 }

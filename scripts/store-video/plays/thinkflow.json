@@ -18,7 +18,7 @@
   "-LeeoSaleOff",
   "YES"
  ],
- "prepare": "python3 scripts/screenshot_seed.py en home /tmp/store-video-thinkflow.json",
+ "prepare": "python3 scripts/screenshot_seed.py {lang} home /tmp/store-video-thinkflow.json",
  "steps": [
   [
    "wait",

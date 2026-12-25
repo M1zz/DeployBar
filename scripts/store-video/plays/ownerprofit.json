@@ -15,7 +15,7 @@
   "-LeeoSaleOff",
   "YES"
  ],
- "prepare": "mkdir -p \"$DATA/Documents\"; python3 scripts/screenshot_seed.py \"$DATA/Documents/business.json\" en",
+ "prepare": "mkdir -p \"$DATA/Documents\"; python3 scripts/screenshot_seed.py \"$DATA/Documents/business.json\" {lang}",
  "steps": [
   [
    "wait",

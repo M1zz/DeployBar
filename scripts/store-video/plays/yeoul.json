@@ -11,7 +11,7 @@
  "args": [
   "-localOnly",
   "-demoSeed",
-  "/Users/leeo/Documents/workspace/Auto/여울/scripts/screenshot_demo/en.json",
+  "/Users/leeo/Documents/workspace/Auto/여울/scripts/screenshot_demo/{lang}.json",
   "-demoPhotos",
   "$MEDIA",
   "-demoScreen",

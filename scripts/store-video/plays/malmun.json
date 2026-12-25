@@ -12,7 +12,7 @@
   "-ScreenshotScene",
   "home",
   "-ScreenshotLearning",
-  "ko",
+  "{word}",
   "-drive.voice",
   "NO",
   "-hasSeenOnboarding",
@@ -39,9 +39,10 @@
    1.2
   ],
   [
-   "at",
-   0.4,
-   0.37
+   "has",
+   "Ordering Food",
+   "음식 주문하기",
+   "Memesan Makanan"
   ],
   [
    "wait",
@@ -65,5 +66,31 @@
    "wait",
    3
   ]
- ]
+ ],
+ "words": {
+  "ko": "en",
+  "id": "ko",
+  "es": "id",
+  "ja": "en",
+  "en": "ko",
+  "zh-Hans": "en",
+  "zh-Hant": "en",
+  "ru": "ko",
+  "de": "ko",
+  "fr": "ko",
+  "pt-BR": "ko",
+  "it": "ko",
+  "th": "ko",
+  "vi": "ko",
+  "cs": "ko",
+  "da": "ko",
+  "el": "ko",
+  "fi": "ko",
+  "nb": "ko",
+  "nl": "ko",
+  "pl": "ko",
+  "sv": "ko",
+  "tr": "ko",
+  "ar": "ko"
+ }
 }

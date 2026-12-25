@@ -12,7 +12,7 @@
   "-KoreaNaviShotScene",
   "route",
   "-kora.display_language",
-  "english",
+  "{word}",
   "-leeo.celebration.done",
   "(welcome,tier.pro)",
   "-LeeoSaleOff",
@@ -27,8 +27,9 @@
    2.4
   ],
   [
-   "tap",
-   "Start Journey"
+   "at",
+   0.5,
+   0.922
   ],
   [
    "wait",
@@ -57,5 +58,31 @@
    2.6
   ]
  ],
- "phone": -1
+ "phone": -1,
+ "words": {
+  "ko": "korean",
+  "en": "english",
+  "ja": "japanese",
+  "zh-Hans": "chinese",
+  "zh-Hant": "chineseTraditional",
+  "de": "german",
+  "es": "spanish",
+  "fr": "french",
+  "it": "italian",
+  "pt-BR": "portugueseBrazil",
+  "ru": "russian",
+  "cs": "czech",
+  "da": "danish",
+  "el": "greek",
+  "fi": "finnish",
+  "id": "indonesian",
+  "nb": "norwegian",
+  "nl": "dutch",
+  "pl": "polish",
+  "sv": "swedish",
+  "th": "thai",
+  "tr": "turkish",
+  "vi": "vietnamese",
+  "ar": "arabic"
+ }
 }

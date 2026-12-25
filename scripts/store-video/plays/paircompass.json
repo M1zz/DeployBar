@@ -9,7 +9,7 @@
  ],
  "args": [
   "-displayName",
-  "Mia",
+  "{word}",
   "-mutualStyle",
   "meet",
   "-leeo.celebration.done",
@@ -74,5 +74,9 @@
    "wait",
    4.5
   ]
- ]
+ ],
+ "words": {
+  "en": "Mia",
+  "ko": "서연"
+ }
 }
