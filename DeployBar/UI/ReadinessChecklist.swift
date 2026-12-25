@@ -32,35 +32,10 @@ struct ReadinessChecklist: View {
             progressRow
             ForEach(pending) { item in
                 row(item)
-                if item.key == "core" { coreList }
             }
             if readiness.passedCount > 0 { passedSection }
         }
         .padding(.horizontal, 14).padding(.bottom, 13)
-    }
-
-    /// 핵심 기능 목록 — 읽기만 한다. 확인은 배포 전 게이트가 테스트로 한다.
-    @ViewBuilder private var coreList: some View {
-        if case .ok(let features) = CoreFeatures.load(status.path), let app = store.app(named: status.path) {
-            let done = CoreFeatures.checked(app)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(features) { f in
-                    let passed = f.test != nil && done.contains(f.id)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: f.test == nil ? "minus.circle" : passed ? "checkmark.circle.fill" : "circle")
-                            .font(.caption).foregroundStyle(passed ? Color.green : Color.secondary)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(f.title).font(.caption.weight(.medium))
-                            Text(f.test == nil ? "테스트 없음 — 확인하지 않고 나갑니다"
-                                 : passed ? "테스트 통과" : "배포 때 테스트로 확인")
-                                .font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.leading, 22)
-        }
     }
 
     private var progressRow: some View {
@@ -102,7 +77,6 @@ struct ReadinessChecklist: View {
             if showPassed {
                 ForEach(readiness.passed) { item in
                     row(item)
-                    if item.key == "core" { coreList }
                 }
             }
         }
