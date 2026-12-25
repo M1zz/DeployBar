@@ -1,0 +1,77 @@
+{
+ "root": "~/Documents/workspace/Auto/퇴사각",
+ "project": "FireTracker.xcodeproj",
+ "scheme": "FireTracker",
+ "bundle": "com.devkoan.FireTracker",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-shotMode",
+  "YES",
+  "-shotTab",
+  "0",
+  "-shotCurrency",
+  "USD",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES",
+  "-com.apple.TipKit.HideAllTips",
+  "1"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.7,
+   0.5,
+   0.5
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "tap",
+   "Assets"
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.75,
+   0.5,
+   0.5
+  ],
+  [
+   "wait",
+   1.0
+  ],
+  [
+   "tap",
+   "Journey"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "tap",
+   "Calculate"
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ]
+}
