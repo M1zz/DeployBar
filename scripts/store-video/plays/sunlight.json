@@ -1,0 +1,53 @@
+{
+ "root": "~/Documents/workspace/Auto/햇빛바라기",
+ "project": "SunlightTracker.xcodeproj",
+ "scheme": "SunlightTracker",
+ "bundle": "com.leeo.sunflower",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotIdle",
+  "YES",
+  "-ScreenshotTab",
+  "0",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "tap",
+   "History"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "at",
+   0.75,
+   0.147
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "tap",
+   "Today"
+  ],
+  [
+   "wait",
+   2
+  ]
+ ],
+ "prepare": "PYTHONDONTWRITEBYTECODE=1 \"$PYTHON\" \"$TOOL/prepare/sunlight.py\""
+}

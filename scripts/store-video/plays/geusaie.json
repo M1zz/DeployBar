@@ -1,0 +1,58 @@
+{
+ "root": "~/Documents/workspace/Auto/그사이에",
+ "project": "Geusaie.xcodeproj",
+ "scheme": "Geusaie",
+ "bundle": "com.leeo.geusaie",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-demoRecipe",
+  "aglio-olio",
+  "-demoAt",
+  "106",
+  "-demoTextScale",
+  "1",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "microphone"
+ ],
+ "steps": [
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Next"
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Next"
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Next"
+  ],
+  [
+   "wait",
+   3.5
+  ]
+ ],
+ "screen": "<img[^>]*?src=\"([^\"]+)\"",
+ "search": "geusaie-ipad"
+}

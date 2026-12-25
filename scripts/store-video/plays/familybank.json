@@ -1,0 +1,70 @@
+{
+ "root": "~/Documents/workspace/Auto/쑥쑥용돈",
+ "project": "FamilyBank.xcodeproj",
+ "scheme": "FamilyBank",
+ "bundle": "com.family.FamilyBank",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotDemo",
+  "YES",
+  "-DemoScreen",
+  "dashboard",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "at",
+   0.4,
+   0.16
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.75,
+   0.5,
+   0.35
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "back"
+  ],
+  [
+   "wait",
+   1
+  ],
+  [
+   "tap",
+   "Market"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "tap",
+   "Learn"
+  ],
+  [
+   "wait",
+   2.4
+  ]
+ ]
+}

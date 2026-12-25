@@ -1,0 +1,75 @@
+{
+ "root": "~/Documents/workspace/Auto/골드위크",
+ "project": "Goldweek.xcodeproj",
+ "scheme": "Goldweek",
+ "bundle": "com.Ysoup.LeaveWise",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotMode",
+  "YES",
+  "-screenshotTab",
+  "home",
+  "-isPro",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "tap",
+   "Calendar"
+  ],
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.75,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.75
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "tap",
+   "Status"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "tap",
+   "Register Leave"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ]
+}

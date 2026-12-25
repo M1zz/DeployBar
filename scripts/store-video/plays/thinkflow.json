@@ -1,0 +1,70 @@
+{
+ "root": "~/Documents/workspace/Auto/이어생각",
+ "project": "ThinkFlow.xcodeproj",
+ "scheme": "ThinkFlow",
+ "bundle": "com.leeo.thinkflow",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotSeed",
+  "/tmp/store-video-thinkflow.json",
+  "-ScreenshotScene",
+  "home",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "prepare": "python3 scripts/screenshot_seed.py en home /tmp/store-video-thinkflow.json",
+ "steps": [
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "at",
+   0.55,
+   0.33
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2.4
+  ]
+ ]
+}

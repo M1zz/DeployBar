@@ -1,0 +1,45 @@
+{
+ "root": "~/Documents/workspace/Auto/두번알림",
+ "project": "Rereminder.xcodeproj",
+ "scheme": "Rereminder",
+ "bundle": "com.xa.toki",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotScene",
+  "dial",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "at",
+   0.5,
+   0.47
+  ],
+  [
+   "wait",
+   8
+  ],
+  [
+   "at",
+   0.62,
+   0.46
+  ],
+  [
+   "wait",
+   2
+  ]
+ ]
+}

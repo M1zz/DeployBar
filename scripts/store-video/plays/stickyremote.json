@@ -1,0 +1,100 @@
+{
+ "root": "~/Documents/workspace/Auto/StickyPresenter/StickyPresenterRemote",
+ "project": "StickyPresenterRemote.xcodeproj",
+ "scheme": "StickyPresenterRemote",
+ "bundle": "com.leeo.StickyPresenter",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-remote.pairedHostID",
+  "store-video-host",
+  "-leeo.paywall.grandfathered.15amg8f6atveb",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   3
+  ],
+  [
+   "at",
+   0.5,
+   0.33
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "at",
+   0.5,
+   0.33
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "at",
+   0.82,
+   0.33
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "drag",
+   0.8,
+   0.47,
+   0.55,
+   0.54,
+   300
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "tap",
+   "M"
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "tap",
+   "5 min"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   7
+  ]
+ ],
+ "prepare": "swiftc -parse-as-library -o \"$DATA/tmp/host\" \"$TOOL/prepare/stickyremote-host.swift\" ../Shared/RemoteProtocol.swift && (nohup \"$DATA/tmp/host\" >/tmp/store-video-host.log 2>&1 &)"
+}

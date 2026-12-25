@@ -1,0 +1,69 @@
+{
+ "root": "~/Documents/workspace/Auto/말문",
+ "project": "IndonesianSmallTalk.xcodeproj",
+ "scheme": "IndonesianSmallTalk",
+ "bundle": "com.devkoan.IndonesianSmallTalk",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "home",
+  "-ScreenshotLearning",
+  "ko",
+  "-drive.voice",
+  "NO",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "at",
+   0.4,
+   0.37
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "at",
+   0.4,
+   0.38
+  ],
+  [
+   "wait",
+   3.2
+  ],
+  [
+   "at",
+   0.4,
+   0.5
+  ],
+  [
+   "wait",
+   3
+  ]
+ ]
+}

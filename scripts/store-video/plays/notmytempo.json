@@ -1,0 +1,53 @@
+{
+ "root": "~/Documents/workspace/Auto/낫마템포",
+ "project": "HandsFreeMetronome.xcodeproj",
+ "scheme": "HandsFreeMetronome",
+ "bundle": "com.leeo.HandsFreeMetronome",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-shot",
+  "orbit",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "microphone",
+  "speech-recognition"
+ ],
+ "steps": [
+  [
+   "wait",
+   6
+  ],
+  [
+   "drag",
+   0.44,
+   0.58,
+   0.62,
+   0.58,
+   250
+  ],
+  [
+   "wait",
+   5
+  ],
+  [
+   "drag",
+   0.62,
+   0.58,
+   0.36,
+   0.58,
+   250
+  ],
+  [
+   "wait",
+   6
+  ]
+ ]
+}

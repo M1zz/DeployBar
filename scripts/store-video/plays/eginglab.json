@@ -1,0 +1,110 @@
+{
+ "root": "~/Documents/workspace/Auto/박태공",
+ "project": "EgingLab.xcodeproj",
+ "scheme": "EgingLab",
+ "bundle": "com.leeo.EgingLab",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-scene",
+  "ready",
+  "-hour",
+  "dusk",
+  "-sky",
+  "fair",
+  "-viewTilt",
+  "0.15",
+  "-hasPumped",
+  "YES",
+  "-hasWound",
+  "YES",
+  "-hasSnapped",
+  "YES",
+  "-money",
+  "84000",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.35,
+   0.42,
+   0.42
+  ],
+  [
+   "wait",
+   1
+  ],
+  [
+   "double",
+   0.5,
+   0.5
+  ],
+  [
+   "wait",
+   4.5
+  ],
+  [
+   "drag",
+   0.35,
+   0.6,
+   0.65,
+   0.75,
+   500
+  ],
+  [
+   "drag",
+   0.65,
+   0.75,
+   0.35,
+   0.6,
+   500
+  ],
+  [
+   "drag",
+   0.35,
+   0.6,
+   0.65,
+   0.75,
+   500
+  ],
+  [
+   "drag",
+   0.65,
+   0.75,
+   0.35,
+   0.6,
+   500
+  ],
+  [
+   "drag",
+   0.35,
+   0.6,
+   0.65,
+   0.75,
+   500
+  ],
+  [
+   "drag",
+   0.65,
+   0.75,
+   0.35,
+   0.6,
+   500
+  ],
+  [
+   "wait",
+   1.5
+  ]
+ ]
+}

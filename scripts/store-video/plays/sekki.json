@@ -1,0 +1,101 @@
+{
+ "root": "~/Documents/workspace/Auto/세끼",
+ "project": "RoutineCamera.xcodeproj",
+ "scheme": "RoutineCamera",
+ "bundle": "com.ysoup.RoutineCamera",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-hasConfiguredCaredMeals",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "at",
+   0.49,
+   0.088
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "at",
+   0.6,
+   0.088
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "at",
+   0.38,
+   0.088
+  ],
+  [
+   "wait",
+   2.4
+  ]
+ ],
+ "env": {
+  "SEED_SCREENSHOT_DIR": "/Users/leeo/Documents/workspace/Auto/세끼/docs/screenshots/seed",
+  "SKIP_NOTIFICATION_PROMPT_FOR_TEST": "1"
+ },
+ "setup": [
+  [
+   "wait",
+   2.5
+  ],
+  [
+   "tap",
+   "Sounds Good"
+  ],
+  [
+   "wait",
+   1.5
+  ],
+  [
+   "at",
+   0.94,
+   0.156
+  ],
+  [
+   "wait",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "root": "~/Documents/workspace/Auto/내 장사 점검",
+ "project": "OwnerProfit.xcodeproj",
+ "scheme": "OwnerProfit",
+ "bundle": "com.leeo.ownerprofit",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "목록",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "prepare": "mkdir -p \"$DATA/Documents\"; python3 scripts/screenshot_seed.py \"$DATA/Documents/business.json\" en",
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "at",
+   0.4,
+   0.2
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "BackButton"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ]
+}

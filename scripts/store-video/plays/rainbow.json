@@ -1,0 +1,84 @@
+{
+ "root": "~/Documents/workspace/Auto/욕망의 무지개",
+ "project": "ScheduleDensityApp.xcodeproj",
+ "scheme": "ScheduleDensityApp",
+ "bundle": "com.example.ScheduleDensityApp",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-iPadDemo",
+  "YES",
+  "-hasSeenRainbowOnboarding",
+  "YES",
+  "-hasSeenSplitOnboarding",
+  "YES",
+  "-hasSeenBoltOnboarding",
+  "YES",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "tap",
+   "Rainbow"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.7,
+   0.5,
+   0.45
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "at",
+   0.3,
+   0.5
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Close"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "at",
+   0.5,
+   0.28
+  ],
+  [
+   "wait",
+   3
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   5
+  ]
+ ]
+}

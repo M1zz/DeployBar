@@ -1,0 +1,56 @@
+{
+ "root": "~/Documents/workspace/Auto/질문노트",
+ "project": "LectureQ.xcodeproj",
+ "scheme": "LectureQ",
+ "bundle": "com.lectureq.LectureQ",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-DemoMode",
+  "YES",
+  "-DemoScreen",
+  "list",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "at",
+   0.5,
+   0.21
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "at",
+   0.1,
+   0.09
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2
+  ]
+ ]
+}

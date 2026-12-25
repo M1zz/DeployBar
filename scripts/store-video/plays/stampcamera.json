@@ -1,0 +1,67 @@
+{
+ "root": "~/Documents/workspace/Auto/펀칭",
+ "project": "StampCamera.xcodeproj",
+ "scheme": "StampCamera",
+ "bundle": "com.devkoan.StampCamera",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotSeed",
+  "/Users/leeo/Documents/workspace/Auto/펀칭/docs/screenshots/seed",
+  "-ScreenshotScene",
+  "album",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "camera",
+  "photos"
+ ],
+ "fresh": true,
+ "steps": [
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "at",
+   0.17,
+   0.22
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "tap",
+   "Full Photo"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "at",
+   0.07,
+   0.09
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "at",
+   0.17,
+   0.72
+  ],
+  [
+   "wait",
+   3
+  ]
+ ]
+}

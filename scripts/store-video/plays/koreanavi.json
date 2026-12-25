@@ -1,0 +1,61 @@
+{
+ "root": "~/Documents/workspace/Auto/한국길찾기",
+ "project": "KoreaNavi.xcodeproj",
+ "scheme": "KoreaNavi",
+ "bundle": "com.kora.leeo",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-KoreaNaviShotScene",
+  "route",
+  "-kora.display_language",
+  "english",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "tap",
+   "Start Journey"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.1,
+   0.95,
+   0.95,
+   0.95
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "drag",
+   0.1,
+   0.95,
+   0.95,
+   0.95
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ],
+ "phone": -1
+}

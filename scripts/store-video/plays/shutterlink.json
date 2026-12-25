@@ -1,0 +1,71 @@
+{
+ "root": "~/Documents/workspace/Auto/셔터링크",
+ "project": "ShutterLink.xcodeproj",
+ "scheme": "ShutterLink",
+ "bundle": "com.devkoan.shutterlink",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshots",
+  "banner",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "camera",
+  "photos",
+  "microphone"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "tap",
+   "Banner Design"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "at",
+   0.5,
+   0.15
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ],
+ "prepare": "xcrun simctl spawn $DEVICE defaults write com.devkoan.shutterlink hasSeenOnboarding -bool YES",
+ "phone": -1
+}

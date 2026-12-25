@@ -1,0 +1,56 @@
+{
+ "root": "~/Documents/workspace/Auto/팔랑북",
+ "project": "RotoscopeiPad.xcodeproj",
+ "scheme": "RotoscopeiPad",
+ "bundle": "com.leeo.RotoscopeiPad",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotHome",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1
+  ],
+  [
+   "tap",
+   "My Artwork"
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "at",
+   0.5,
+   0.1
+  ],
+  [
+   "wait",
+   6
+  ]
+ ],
+ "prepare": "PYTHONDONTWRITEBYTECODE=1 \"$PYTHON\" \"$TOOL/prepare/flipbook.py\"",
+ "fresh": true,
+ "screen": "<img[^>]*?src=\"([^\"]+)\"",
+ "search": "flipbook-ipad"
+}

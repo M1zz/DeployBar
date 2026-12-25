@@ -1,0 +1,54 @@
+{
+ "root": "~/Documents/workspace/Auto/아이일정",
+ "project": "CalendarSnap.xcodeproj",
+ "scheme": "CalendarSnap",
+ "bundle": "com.devkoan.CalendarSnap",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-demoLang",
+  "en",
+  "-demoScreen",
+  "events",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "calendar",
+  "photos"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.6,
+   0.5,
+   0.35
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "tap",
+   "Save 4 Events + Get Reminders"
+  ],
+  [
+   "tap",
+   "Calendar"
+  ],
+  [
+   "wait",
+   5
+  ]
+ ]
+}

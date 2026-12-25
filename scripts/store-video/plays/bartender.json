@@ -1,0 +1,77 @@
+{
+ "root": "~/Documents/workspace/Auto/조주기능사실기",
+ "project": "BartenderPractice.xcodeproj",
+ "scheme": "BartenderPractice",
+ "bundle": "com.leeo.BartenderPractice",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-ScreenshotScene",
+  "home",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "tap",
+   "Choose a Cocktail, Check a recipe and practice the one you want"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "at",
+   0.4,
+   0.48
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   0.8
+  ],
+  [
+   "tap",
+   "Practice This Cocktail"
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "at",
+   0.2,
+   0.28
+  ],
+  [
+   "wait",
+   1
+  ],
+  [
+   "tap",
+   "Next"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ]
+}

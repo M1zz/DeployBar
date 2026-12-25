@@ -1,0 +1,59 @@
+{
+ "root": "~/Documents/workspace/Auto/벅뚜벅뚜",
+ "project": "FootprintDiary.xcodeproj",
+ "scheme": "FootprintDiary",
+ "bundle": "com.leeo.FootprintDiary",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-demoSeed",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location",
+  "motion"
+ ],
+ "steps": [
+  [
+   "wait",
+   3.5
+  ],
+  [
+   "at",
+   0.09,
+   0.085
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "tap",
+   "Calendar"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ],
+ "prepare": "xcrun simctl location $DEVICE set 37.5563,126.9236"
+}

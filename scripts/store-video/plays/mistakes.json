@@ -1,0 +1,74 @@
+{
+ "root": "~/Documents/workspace/Auto/실수100",
+ "project": "JuniorDevMistakes.xcodeproj",
+ "scheme": "JuniorDevMistakes",
+ "bundle": "com.leeo.JuniorDevMistakes",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-screenshotScene",
+  "home",
+  "-isPremiumUnlocked",
+  "YES",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES",
+  "-leeo.tips.ask.never.com.leeo.JuniorDevMistakes.tip.small",
+  "YES",
+  "-leeo.tips.ask.never.support",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Coding Habits"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "at",
+   0.09,
+   0.09
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "tap",
+   "Progress"
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "tap",
+   "Reflection Journal"
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ],
+ "screen": "<img[^>]*?src=\"([^\"]+)\"",
+ "creative": {
+  "draw": "mod.compose.render(mod.search_html(lang), 3840, 2560, lang, out)"
+ },
+ "creative_lang": {
+  "en-US": "en",
+  "en-GB": "en-GB"
+ }
+}

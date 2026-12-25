@@ -1,0 +1,68 @@
+{
+ "root": "~/Documents/workspace/code/ManmulPouch",
+ "project": "ManmulPouch.xcodeproj",
+ "scheme": "ManmulPouch",
+ "bundle": "com.leeo.manmulpouch",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "tap",
+   "Dice"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "tap",
+   "Roll"
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "at",
+   0.09,
+   0.09
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "tap",
+   "Hourglass"
+  ],
+  [
+   "wait",
+   1.4
+  ],
+  [
+   "tap",
+   "Flip"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ],
+ "screen": "<img[^>]*?src=\"([^\"]+)\"",
+ "creative": {
+  "script": "make-store-art.py",
+  "draw": "mod.render(lang, 3840, 2560, mod.search_html(lang), out)"
+ }
+}

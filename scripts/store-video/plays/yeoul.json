@@ -1,0 +1,78 @@
+{
+ "root": "~/Documents/workspace/Auto/여울",
+ "project": "Yeoul.xcodeproj",
+ "scheme": "Yeoul",
+ "bundle": "com.leeo.yeoul",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-localOnly",
+  "-demoSeed",
+  "/Users/leeo/Documents/workspace/Auto/여울/scripts/screenshot_demo/en.json",
+  "-demoPhotos",
+  "$MEDIA",
+  "-demoScreen",
+  "trip",
+  "-demoTimeline",
+  "2",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   0.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   4
+  ]
+ ]
+}

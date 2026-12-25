@@ -1,0 +1,72 @@
+{
+ "root": "~/Documents/workspace/Auto/밑줄",
+ "project": "BookmarkShot.xcodeproj",
+ "scheme": "BookmarkShot",
+ "bundle": "com.leeo.bookmarkshot",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-ScreenshotSeed",
+  "/tmp/store-video-underline/seed.json",
+  "-ScreenshotScene",
+  "library",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "at",
+   0.2,
+   0.37
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "tap",
+   "BackButton"
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "tap",
+   "Quotes"
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.6
+  ],
+  [
+   "tap",
+   "Today’s Quote"
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ],
+ "prepare": "PYTHONDONTWRITEBYTECODE=1 \"$PYTHON\" \"$TOOL/prepare/underline.py\""
+}

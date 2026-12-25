@@ -1,0 +1,88 @@
+{
+ "root": "~/Documents/workspace/code/BalancedMenu/BalancedMenu",
+ "project": "BalancedMenu.xcodeproj",
+ "scheme": "BalancedMenu",
+ "bundle": "com.leeo.balancedmenu",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-ScreenshotTab",
+  "weekly",
+  "-ScreenshotGeneratePlan",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2
+  ],
+  [
+   "drag",
+   0.5,
+   0.215,
+   0.15,
+   0.215,
+   500
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Week"
+  ],
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "tap",
+   "Month"
+  ],
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "tap",
+   "Dishes"
+  ],
+  [
+   "wait",
+   2.4
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   1
+  ],
+  [
+   "tap",
+   "Today"
+  ],
+  [
+   "wait",
+   1
+  ]
+ ],
+ "fresh": true
+}

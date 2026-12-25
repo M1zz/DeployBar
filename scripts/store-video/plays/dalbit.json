@@ -1,0 +1,68 @@
+{
+ "root": "~/Documents/workspace/Auto/달빛",
+ "project": "Dalbit.xcodeproj",
+ "scheme": "Dalbit",
+ "bundle": "com.leeo.LullabyRecipe",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-devPremium",
+  "-uiTesting",
+  "-didShowOnboarding",
+  "YES",
+  "-didShowGestureCoach",
+  "YES",
+  "-didShowSwipeHint",
+  "YES",
+  "-idleDimmingEnabled",
+  "NO",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   3
+  ],
+  [
+   "drag",
+   0.5,
+   0.51,
+   0.5,
+   0.9
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "library.add"
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "tap",
+   "studio.bg.rain"
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "tap",
+   "studio.effect.SoftRain"
+  ],
+  [
+   "wait",
+   3
+  ]
+ ]
+}

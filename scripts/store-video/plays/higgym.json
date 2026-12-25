@@ -1,0 +1,84 @@
+{
+ "root": "~/Documents/workspace/Auto/디자인실습",
+ "project": "HigGym.xcodeproj",
+ "scheme": "HigGym",
+ "bundle": "com.leeo.higgym",
+ "lang": "en",
+ "locales": [
+  "en-US",
+  "en-GB"
+ ],
+ "args": [
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "at",
+   0.45,
+   0.4
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "at",
+   0.88,
+   0.293
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "I've tried it all"
+  ],
+  [
+   "wait",
+   2
+  ],
+  [
+   "tap",
+   "Skip and see why"
+  ],
+  [
+   "wait",
+   3
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2.6
+  ]
+ ],
+ "setup": [
+  [
+   "wait",
+   3
+  ],
+  [
+   "tap",
+   "Continue"
+  ],
+  [
+   "wait",
+   2.5
+  ]
+ ]
+}

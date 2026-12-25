@@ -1,0 +1,67 @@
+{
+ "root": "~/Documents/workspace/Auto/코칭일지",
+ "project": "KACCoachingLog.xcodeproj",
+ "scheme": "KACCoachingLog",
+ "bundle": "com.leeo.KACCoachingLog",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-screenshotSeed",
+  "-screenshotCert",
+  "acc",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.2
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1.2
+  ],
+  [
+   "at",
+   0.45,
+   0.53
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   2
+  ]
+ ]
+}

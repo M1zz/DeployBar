@@ -1,0 +1,85 @@
+{
+ "root": "~/Documents/workspace/Auto/일본길찾기",
+ "project": "JapanTransit.xcodeproj",
+ "scheme": "JapanTransit",
+ "bundle": "com.leeo.japantransit",
+ "lang": "en",
+ "locales": [
+  "en-US"
+ ],
+ "args": [
+  "-planner.from",
+  "京成上野",
+  "-planner.to",
+  "成田空港",
+  "-hasSeenOnboarding",
+  "YES",
+  "-leeo.celebration.done",
+  "(welcome,tier.pro)",
+  "-LeeoSaleOff",
+  "YES"
+ ],
+ "grant": [
+  "location"
+ ],
+ "steps": [
+  [
+   "wait",
+   2.4
+  ],
+  [
+   "at",
+   0.5,
+   0.47
+  ],
+  [
+   "wait",
+   2.6
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.72,
+   0.5,
+   0.4
+  ],
+  [
+   "wait",
+   1.8
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1
+  ],
+  [
+   "drag",
+   0.5,
+   0.4,
+   0.5,
+   0.72
+  ],
+  [
+   "wait",
+   1.4
+  ]
+ ],
+ "phone": -1
+}
