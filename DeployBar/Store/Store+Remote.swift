@@ -118,6 +118,10 @@ extension Store {
         guard let st = onePlatform ?? statuses.first(where: { $0.path == app.path }) else {
             return replyRemote(id, "rejected", "\(app.name) 상태를 읽지 못했습니다")
         }
+        // 위에서 기다리는 사이 다른 요청이 먼저 시작했을 수 있다 — 같은 앱 배포 두 개가 겹쳐 돌았다(2026-12-26)
+        if job?.running == true {
+            return replyRemote(id, "rejected", "다른 작업이 도는 중입니다: \(job!.title) — 끝난 뒤 다시")
+        }
         if lane == .appstore {
             if st.inReview {
                 return replyRemote(id, "rejected",
