@@ -8,12 +8,12 @@ import Foundation
 //                           "steps": ["Keynote 를 전체 화면으로", "메모를 새로 붙인다"],
 //                           "expect": "메모가 Keynote 위에 떠 있다" } ] }
 //   확인: test 가 적힌 기능은 DeployBar 가 배포 전 게이트에서 그 테스트를 돌려 통과하면 체크한다 (verify).
-//         test 가 없는 기능만 사람이 카드에서 체크한다.
+//         test 가 없는 기능은 배포를 막지 않는다 — 사람이 체크하는 칸은 없다 (2026-12-26 뺐다). 목록에 '테스트 없음' 으로만 보인다.
 //         기록은 ~/Library/Application Support/DeployBar/core-checks/<앱>.json
 //         (레포 밖에 둔다 — 체크했다고 '커밋 안 된 변경' 이 생기면 안 된다)
 //
 // 체크는 **확인한 그 코드에만** 유효하다. 앱에 들어가는 파일이 바뀌면(문서 · 스토어 문구 · 버전 번호만 바꾼 커밋은 빼고)
-// 체크가 풀리고, 다 다시 확인할 때까지 배포가 잠긴다.
+// 체크가 풀리고, 다음 배포 때 테스트가 다시 돈다.
 struct CoreFeature: Codable, Identifiable, Hashable {
     var id: String
     var title: String
@@ -69,12 +69,13 @@ enum CoreFeatures {
         return Set(c.checked.keys)
     }
 
-    static func set(_ app: ManagedApp, id: String, on: Bool) {
+    /// 테스트를 통과한 기능을 적는다.
+    private static func markPassed(_ app: ManagedApp, id: String) {
         let now = GitInfo.shippingFingerprint(app)
         var c = (try? Data(contentsOf: checksURL(app))).flatMap { try? JSONDecoder().decode(Checks.self, from: $0) }
             ?? Checks(fingerprint: now, checked: [:])
         if c.fingerprint != now { c = Checks(fingerprint: now, checked: [:]) }  // 옛 코드의 체크는 버린다
-        c.checked[id] = on ? Date() : nil
+        c.checked[id] = Date()
         if let data = try? JSONEncoder().encode(c) { try? data.write(to: checksURL(app), options: .atomic) }
     }
 
@@ -85,29 +86,30 @@ enum CoreFeatures {
             // 정의가 없는 앱은 잠그지 않는다 — 정의를 쓰는 순간부터 잠근다
             return ReadyItem(key: "core", level: .need, title: "핵심 기능 정의 없음",
                              detail: "\(file) 이 없어 배포 전에 무엇을 확인할지 정해져 있지 않습니다",
-                             todo: "핵심 기능 3~7개를 정의하면 배포 전에 체크리스트로 확인합니다")
+                             todo: "핵심 기능 3~7개와 그 테스트를 정의하면 배포 전에 DeployBar 가 돌려 확인합니다")
         case .invalid(let why):
             return ReadyItem(key: "core", level: .blocked, title: "핵심 기능 정의를 읽지 못함",
                              detail: "\(file) — \(why)",
                              todo: "파일 형식을 고치세요")
         case .ok(let features):
             let done = checked(app)
-            let left = features.filter { !done.contains($0.id) }
+            let tested = features.filter { $0.test != nil }
+            let untested = features.filter { $0.test == nil }
+            if tested.isEmpty {
+                return ReadyItem(key: "core", level: .need, title: "핵심 기능에 테스트가 없음",
+                                 detail: "확인하지 않고 나갑니다: \(summary(untested))",
+                                 todo: "기능마다 테스트를 쓰고 \(file) 에 test 를 적으면 배포 전에 DeployBar 가 돌려 확인합니다")
+            }
+            let note = untested.isEmpty ? "" : " · 테스트가 없어 확인하지 않는 것: \(summary(untested))"
+            let left = tested.filter { !done.contains($0.id) }
             if left.isEmpty {
-                return ReadyItem(key: "core", level: .ok, title: "핵심 기능 \(features.count)가지 확인함",
-                                 detail: "지금 코드에서 모두 확인했습니다 — 앱 코드가 바뀌면 다시 확인합니다")
+                return ReadyItem(key: "core", level: .ok, title: "핵심 기능 \(tested.count)가지 확인함",
+                                 detail: "지금 코드에서 테스트를 통과했습니다 — 앱 코드가 바뀌면 다시 확인합니다" + note)
             }
-            let progress = "핵심 기능 확인 \(features.count - left.count)/\(features.count)"
-            // 테스트가 적힌 기능은 배포 전 게이트가 확인한다 — 사람이 볼 것이 남았을 때만 잠근다
-            let byHand = left.filter { $0.test == nil }
-            if byHand.isEmpty {
-                return ReadyItem(key: "core", level: .need, title: "\(progress) — 남은 것은 배포 때 테스트로 확인",
-                                 detail: "남은 것: \(summary(left))",
-                                 todo: "배포(또는 점검)하면 DeployBar 가 테스트를 돌려 확인합니다 — 실패하면 배포가 멈춥니다")
-            }
-            return ReadyItem(key: "core", level: .blocked, title: progress,
-                             detail: "사람이 볼 것: \(summary(byHand))",
-                             todo: "기기에서 되는지 확인하고 아래 목록에서 체크하세요 — 다 체크해야 배포가 풀립니다")
+            return ReadyItem(key: "core", level: .need,
+                             title: "핵심 기능 확인 \(tested.count - left.count)/\(tested.count) — 남은 것은 배포 때 테스트로 확인",
+                             detail: "남은 것: \(summary(left))" + note,
+                             todo: "배포(또는 점검)하면 DeployBar 가 테스트를 돌려 확인합니다 — 실패하면 배포가 멈춥니다")
         }
     }
 
@@ -149,7 +151,7 @@ enum CoreFeatures {
                 failed.append((f, why))
             } else {
                 onLog("   ✓ \(f.title)")
-                set(app, id: f.id, on: true)
+                markPassed(app, id: f.id)
             }
         }
         return failed

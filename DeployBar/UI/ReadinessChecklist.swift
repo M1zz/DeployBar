@@ -32,49 +32,10 @@ struct ReadinessChecklist: View {
             progressRow
             ForEach(pending) { item in
                 row(item)
-                if item.key == "core" { coreList }
             }
             if readiness.passedCount > 0 { passedSection }
         }
         .padding(.horizontal, 14).padding(.bottom, 13)
-    }
-
-    /// 핵심 기능 목록 — 테스트가 적힌 기능은 배포 전 게이트가 체크하고, 나머지는 기기에서 확인해 여기서 체크한다.
-    @ViewBuilder private var coreList: some View {
-        if case .ok(let features) = CoreFeatures.load(status.path), let app = store.app(named: status.path) {
-            let done = CoreFeatures.checked(app)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(features) { f in
-                    Toggle(isOn: Binding(
-                        get: { done.contains(f.id) },
-                        // 다음 차례에 바꾼다 — 마지막 항목을 체크하면 이 목록이 통째로 사라지는데,
-                        // 누르는 도중에 그 체크칸을 지우면 SwiftUI 가 멈춘다(2026-12-11 세 번 죽음).
-                        set: { on in DispatchQueue.main.async { store.setCoreCheck(app, id: f.id, on: on) } }
-                    )) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(f.title).font(.caption.weight(.medium))
-                            if let test = f.test {
-                                Text("배포 때 테스트로 확인: \(test)")
-                                    .font(.caption2).foregroundStyle(.secondary)
-                            }
-                            if let steps = f.steps, !steps.isEmpty {
-                                Text(steps.joined(separator: " → "))
-                                    .font(.caption2).foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            if let expect = f.expect {
-                                Text("되면: \(expect)")
-                                    .font(.caption2).foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .toggleStyle(.checkbox)
-                    .disabled(store.job.map { $0.running && $0.apps.contains(app.path) } == true || f.test != nil)
-                }
-            }
-            .padding(.leading, 22)
-        }
     }
 
     private var progressRow: some View {
@@ -116,7 +77,6 @@ struct ReadinessChecklist: View {
             if showPassed {
                 ForEach(readiness.passed) { item in
                     row(item)
-                    if item.key == "core" { coreList }
                 }
             }
         }
