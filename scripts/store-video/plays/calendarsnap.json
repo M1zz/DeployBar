@@ -10,7 +10,7 @@
  ],
  "args": [
   "-demoLang",
-  "en",
+  "{lang}",
   "-demoScreen",
   "events",
   "-leeo.celebration.done",

@@ -1,7 +1,7 @@
 import XCTest
 
 /// 장면 파일(plays/<앱>.json)대로 설치된 앱을 움직인다. 앱 코드는 건드리지 않는다.
-/// 동작: ["wait", 초] · ["tap", 이름표나 식별자, (순번)] · ["at", x, y] · ["drag", x1, y1, x2, y2, (속도)]
+/// 동작: ["wait", 초] · ["tap", 이름표나 식별자, (순번)] · ["has", 이름 일부, …] · ["at", x, y] · ["drag", x1, y1, x2, y2, (속도)]
 ///       · ["type", 글] · ["back"] · ["hold", x, y, 초]     (x · y 는 화면 비율 0~1)
 /// "setup" 은 녹화에 안 남는 준비 동작이다.
 @MainActor
@@ -60,13 +60,21 @@ final class Play: XCTestCase {
                                         withVelocity: .init(n.count > 4 ? n[4] : 500), thenHoldForDuration: 0)
             case "type": app.typeText(step[1] as! String)
             case "back": app.navigationBars.buttons.firstMatch.tap()
+            case "has":      // 이름의 일부만 아는 카드. 글이 길어 높이가 언어마다 다를 때 좌표 대신 쓴다
+                let any = NSCompoundPredicate(orPredicateWithSubpredicates: step.dropFirst().map { NSPredicate(format: "label CONTAINS %@", $0 as! String) })
+                let card = app.buttons.matching(any).firstMatch
+                guard card.waitForExistence(timeout: 6) else {
+                    print("TREE\n" + app.debugDescription + "\nENDTREE")
+                    return XCTFail("없음: \(step.dropFirst())")
+                }
+                card.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
             case "tap":
-                let name = step[1] as! String
-                let found = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR label == %@", name, name))
+                let names = step[1] as? [String] ?? [step[1] as! String]      // 같은 영어 글의 번역이 여럿일 수 있다
+                let found = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@ OR label IN %@", names, names))
                 let element = found.element(boundBy: Int(n.first ?? 0))
                 guard element.waitForExistence(timeout: 6) else {
                     print("TREE\n" + app.debugDescription + "\nENDTREE")
-                    return XCTFail("없음: \(name)")
+                    return XCTFail("없음: \(names)")
                 }
                 let middle = CGPoint(x: element.frame.midX, y: element.frame.midY)
                 if element.isHittable || !app.frame.contains(middle) { element.tap() } else { element.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }

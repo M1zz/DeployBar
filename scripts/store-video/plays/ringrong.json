@@ -56,5 +56,5 @@
    3
   ]
  ],
- "prepare": "sed -n \"/<<'PY'/,/^PY$/p\" scripts/capture_screenshots.sh | sed '1d;$d' | \"$PYTHON\" - $DEVICE com.leeo.FindMe en"
+ "prepare": "sed -n \"/<<'PY'/,/^PY$/p\" scripts/capture_screenshots.sh | sed '1d;$d' | \"$PYTHON\" - $DEVICE com.leeo.FindMe {lang}"
 }

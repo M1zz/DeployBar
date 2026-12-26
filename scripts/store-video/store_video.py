@@ -8,6 +8,11 @@
       <앱>/docs/screenshots/preview/<로케일>/app-preview.mp4   886x1920(가로 앱은 1920x886), 15~30초
       <앱>/docs/screenshots/creative/<로케일>/search.mp4       3840x2560, 5~30초
   store_video.py fit <장면> [로케일]      검색 결과 그림에서 폰 화면 자리만 찾아 본다
+  store_video.py langs <장면>             영어 말고 찍을 스토어 로케일(deploy.env 의 LOCALES)과 앱 언어
+
+record · make · install 뒤에 --lang <로케일> 을 붙이면 그 언어로 한다(없으면 영어). 장면은 영어로 한 번만 적는다:
+  단추 이름은 앱에 든 번역에서 그 언어 글을 찾아 누르고, 아랍어는 가로 자리를 뒤집는다.
+  args · env · prepare 의 {lang} {region} 은 그 언어(de)와 지역(de_DE)으로, {word} 는 "words" 의 그 언어 글로 바뀐다. "langs": {"ja": {…}} 로 그 언어만 달리 할 수 있다.
 
 install 전까지는 ~/Library/Caches/store-video/out/<장면>/ 에 있다.
 장면은 plays/<이름>.json: root(앱 폴더) · project · scheme · bundle · lang(앱 언어) · locales(스토어 로케일들)
@@ -15,7 +20,7 @@ install 전까지는 ~/Library/Caches/store-video/out/<장면>/ 에 있다.
 
 검색 결과 영상의 글 · 바탕 · 기기 그림은 앱의 make_creative_assets.py 가 그린 search.png 와 같다. 폰 화면만 움직인다.
 """
-import fcntl, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile, threading
+import atexit, fcntl, importlib.util, json, os, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, threading
 
 VENV = pathlib.Path.home() / "Library/Caches/store-video/venv"      # numpy · pillow 는 여기에만 깐다
 if pathlib.Path(sys.prefix) != VENV:
@@ -31,6 +36,7 @@ from PIL import Image
 HERE = pathlib.Path(__file__).resolve().parent
 DD = pathlib.Path(os.environ.get("STORE_VIDEO_DD", pathlib.Path.home() / "Library/Caches/store-video"))
 HEAVY = pathlib.Path.home() / ".claude/locks/heavy.lock"
+APPS = DD / "apps"
 DEVICE = os.environ.get("DEVICE", "")      # 비우면 녹화 전용 기기를 쓴다(없으면 만든다)
 BT709 = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
 ENCODE = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-profile:v", "high", "-r", "30",
@@ -39,8 +45,18 @@ ENCODE = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-profile:v", 
 SILENCE = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
 
 
+def scratch():
+    """끝나면 스스로 지워지는 작업 폴더. 녹화 원본이 커서 남겨 두면 디스크를 채운다."""
+    d = pathlib.Path(tempfile.mkdtemp(prefix="store-video-")); atexit.register(shutil.rmtree, d, ignore_errors=True); return d
+
+
 def sh(*cmd, **kw):
     return subprocess.run([str(c) for c in cmd], check=kw.pop("check", True), capture_output=True, text=True, **kw)
+
+
+LANG = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else ""      # 스토어 로케일(de-DE). 비면 영어
+REGION = {"ko": "ko_KR", "ja": "ja_JP", "zh-Hans": "zh_CN", "zh-Hant": "zh_TW", "en-GB": "en_GB", "ar": "ar_SA", "cs": "cs_CZ", "da": "da_DK",
+          "el": "el_GR", "nb": "nb_NO", "sv": "sv_SE", "vi": "vi_VN", "pt-BR": "pt_BR", "pt-PT": "pt_PT", "es-MX": "es_MX", "en": "en_US"}
 
 
 def load(name):
@@ -48,14 +64,88 @@ def load(name):
     play = json.loads(path.read_text())
     play["root"] = pathlib.Path(play["root"]).expanduser()
     play["out"] = DD / "out" / path.stem      # 보고 나서 install 로 레포에 넣는다
+    if LANG:
+        play["lang"] = lang = lproj(path.stem, LANG)
+        play["locale"], play["locales"] = REGION.get(lang) or f"{lang}_{lang.upper()}", [LANG]
+        play |= play.get("langs", {}).get(lang, {})
+    fill = lambda x: x.replace("{lang}", play.get("lang", "en")).replace("{region}", play.get("locale", "en_US")).replace("{word}", play.get("words", {}).get(play.get("lang", "en"), "")) if isinstance(x, str) else x
+    play["args"] = [fill(x) for x in play.get("args", [])]
+    play["env"] = {k: fill(v) for k, v in play.get("env", {}).items()}
+    if "prepare" in play: play["prepare"] = fill(play["prepare"])
+    for k in ("setup", "steps"): play[k] = [[fill(x) for x in s] for s in play.get(k, [])]
     return path, play
+
+
+def lproj(stem, locale):
+    """스토어 로케일(de-DE) → 앱에 든 번역 폴더 이름(de)"""
+    have = {p.stem for p in (APPS / f"{stem}.app").glob("*.lproj")}
+    if not have: sys.exit(f"먼저 빌드한다: store_video.py build {stem}")
+    have.add("ko")      # 한국어가 원본인 앱은 번역 폴더가 없기도 하다
+    want = [locale, "nb" if locale == "no" else locale.split("-")[0], *(["pt-BR"] if locale.startswith("pt") else [])]
+    return next((w for w in want if w in have), None) or sys.exit(f"{stem} 앱에 {locale} 번역이 없다: {sorted(have)}")
+
+
+def store_locales(play):
+    text = next((d / "deploy.env").read_text() for d in (play["root"], play["root"].parent) if (d / "deploy.env").exists())
+    return re.split(r"[\s,]+", re.search(r"^\s*(?:export\s+)?LOCALES=[\"']?([^\"'\n#]*)", text, re.M)[1].strip())
+
+
+def translate(app, lang):
+    """영어 단추 이름 → 그 언어 이름들. 앱에 든 번역(.strings)에서 찾는다. "4 items" 처럼 수가 든 글은 틀(%lld items)로 맞춘다."""
+    def read(f):
+        try: return {k: v for k, v in plistlib.loads(f.read_bytes()).items() if isinstance(v, str)}
+        except Exception: return {}
+    def plurals(f):
+        try: d = plistlib.loads(f.read_bytes())
+        except Exception: return {}
+        return {k: [x.replace("%arg", "%lld") for s in v.values() if isinstance(s, dict) for n, x in s.items() if n in ("zero", "one", "two", "few", "many", "other")]
+                for k, v in d.items() if isinstance(v, dict)}
+    pairs, slot = [], re.compile(r"%(?:(\d+)\$)?(?:@|l*[du]|\.?\d*f)")
+    for folder in {p.parent for p in [app, *app.rglob("*.lproj")] if p.suffix == ".lproj"}:
+        en, to = folder / "en.lproj", folder / f"{lang}.lproj"
+        for n in {f.name for d in (en, to) for f in d.glob("*.strings")}:
+            a, b = read(en / n), read(to / n)      # 원본 언어의 글은 곧 열쇠라 번역 파일에 없다
+            pairs += [(a.get(k, k), b.get(k, k)) for k in {*a, *b} if k in b or lang == "ko" and re.search("[가-힣]", k)]
+        for n in {f.name for f in en.glob("*.stringsdict")}:      # 단수 · 복수가 없는 말(일본어 등)은 보통 번역 파일에 있다
+            a, plain = plurals(en / n), read(to / n[:-4])
+            b = plurals(to / n) | {k: [plain[k]] for k in a if k in plain}
+            pairs += [(x, y) for k in b for x in a.get(k, []) for y in b[k]]
+    def one(name):
+        got = [b for a, b in pairs if a == name]
+        for a, b in pairs if not got else []:
+            if not slot.search(a) or len(slot.sub("", a).strip()) < 3: continue
+            m = re.fullmatch("(.+?)".join(re.escape(x) for x in slot.split(a)[::2]), name)
+            if not m: continue
+            n = iter(range(99)); got.append(slot.sub(lambda s: m[int(s[1]) if s[1] else next(n) + 1], b))
+        return list(dict.fromkeys(got))
+    def find(name):
+        got = one(name)
+        if not got and ", " in name:      # 제목과 설명이 한 단추면 이름이 ", " 로 이어진다
+            parts = [one(p) for p in name.split(", ", 1)]
+            if all(parts): got = [f"{a}, {b}" for a in parts[0] for b in parts[1]]
+        return got
+    return find
+
+
+def localize(play, app):
+    """영어로 적은 장면을 그 언어로 옮긴다."""
+    lang, missing = play["lang"], []
+    find, flip = translate(app, lang), lang == "ar" and not play.get("noflip")
+    def step(s):
+        s = list(s)
+        if s[0] == "tap":
+            got = find(s[1])
+            if not got: missing.append(s[1])
+            s[1] = [*got, s[1]]
+        elif flip and s[0] in ("at", "double", "hold"): s[1] = 1 - s[1]
+        elif flip and s[0] == "drag": s[1], s[3] = 1 - s[1], 1 - s[3]
+        return s
+    for k in ("setup", "steps"): play[k] = [step(s) for s in play.get(k, [])]
+    if missing: print("번역을 못 찾아 영어 이름으로 찾는다:", missing)
 
 
 def raw(play):
     return play["out"] / "raw" / play.get("lang", "en") / "demo.mp4"
-
-
-APPS = DD / "apps"
 
 
 def device(kind="iPhone-16-Pro-Max"):
@@ -143,7 +233,9 @@ def record(name, dump):
     device(*[play["device"]] if "device" in play else [])
     run = ["xcodebuild", "-project", HERE / "StoreVideo.xcodeproj", "-scheme", "StoreVideo", "-derivedDataPath", DD,
            "-destination", f"id={DEVICE}"]
-    if not list(DD.glob("Build/Products/*.xctestrun")):
+    built = list(DD.glob("Build/Products/*.xctestrun"))
+    if not built or built[0].stat().st_mtime < (HERE / "Runner/Play.swift").stat().st_mtime:      # 동작을 고쳤으면 다시 빌드한다
+        for old in built: old.unlink()
         sh("xcodegen", "generate", "-s", HERE / "project.yml", "-p", HERE)
         r = sh(*run, "build-for-testing", check=False)
         if r.returncode: sys.exit("\n".join(l for l in r.stdout.splitlines() if "error:" in l))
@@ -161,9 +253,10 @@ def record(name, dump):
     if play.get("prepare"):      # 예시 데이터 넣기 등. DEVICE · DATA(앱 데이터 폴더) · APP · PYTHON(pillow 있음) · TOOL(이 폴더) 을 쓸 수 있다
         data = sh("xcrun", "simctl", "get_app_container", DEVICE, play["bundle"], "data").stdout.strip()
         sh("zsh", "-c", play["prepare"], cwd=play["root"], env={**os.environ, "DEVICE": DEVICE, "DATA": data, "APP": str(app),
-                                                                         "PYTHON": sys.executable, "TOOL": str(pathlib.Path(__file__).resolve().parent)})
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix="store-video-"))
+                                                                         "PYTHON": sys.executable, "SHOT_LANG": play.get("lang", "en"), "TOOL": str(pathlib.Path(__file__).resolve().parent)})
+    tmp = scratch()
     lang = play.get("lang", "en")
+    if LANG: localize(play, app)
     play["args"] = play.get("args", []) + ["-AppleLanguages", f"({lang})", "-AppleLocale", play.get("locale", "en_US")]
     media = pathlib.Path.home() / f"Library/Developer/CoreSimulator/Devices/{DEVICE}/data/Media/DCIM/100APPLE"
     play["args"] = [x.replace("$MEDIA", str(media)) for x in play["args"]]      # 시뮬레이터에 든 견본 사진
@@ -201,8 +294,8 @@ def record(name, dump):
     keep = tighten(full, play.get("length", 16))
     sh("ffmpeg", "-v", "error", "-y", "-i", full, "-vf", f"select='{keep}',setpts=N/30/TB", "-an",
        "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", out)
-    sheet(out, tmp / "sheet.png")
-    print(f"녹화 {b - a:.1f}초 → {duration(out):.1f}초  {out}\n훑어보기 {tmp / 'sheet.png'}")
+    look = play["out"] / "look" / f"{lang}.png"; look.parent.mkdir(exist_ok=True); sheet(out, look)
+    print(f"녹화 {b - a:.1f}초 → {duration(out):.1f}초  {out}\n훑어보기 {look}")
 
 
 def pinks(mov):
@@ -325,7 +418,7 @@ def fit(play, tmp, locale="en-US"):
 def make(name):
     _, play = load(name)
     video = raw(play)
-    other = raw(load(play["search"])[1]) if "search" in play else video     # 검색 결과 그림이 아이패드인 앱은 그 녹화를 쓴다
+    other = raw(load(play["search"])[1]) if play.get("search") else video     # 검색 결과 그림이 아이패드인 앱은 그 녹화를 쓴다
     shots = play["out"]
     d = duration(video)
     if not 11 <= d <= 30: sys.exit(f"녹화가 {d:.1f}초다. 15~30초로 맞춘다")
@@ -335,7 +428,7 @@ def make(name):
     done = {}                     # 바탕이 같은 언어는 다시 그리지 않는다
     preview = None
     for loc in play.get("locales", ["en-US"]):
-        tmp = pathlib.Path(tempfile.mkdtemp(prefix="store-video-"))
+        tmp = scratch()
         pv = shots / "preview" / loc / "app-preview.mp4"; sv = shots / "creative" / loc / "search.mp4"
         pv.parent.mkdir(parents=True, exist_ok=True); sv.parent.mkdir(parents=True, exist_ok=True)
         if preview: shutil.copyfile(preview, pv)
@@ -344,6 +437,7 @@ def make(name):
                f"{hold},scale={PW}:{PH}:force_original_aspect_ratio=increase:flags=lanczos,crop={PW}:{PH},setsar=1,format=yuv420p,{BT709}",
                "-map", "0:v", "-map", "1:a", "-t", f"{total:.2f}", *ENCODE, pv)
             preview = pv
+        if play.get("search") is False: continue      # 검색 결과 영상을 앱 스크립트가 따로 만드는 앱
         p0, p1, p2, angle, W, H = fit(play, tmp, loc)
         key = (tmp / "bg.png").read_bytes()
         if key in done: shutil.copyfile(done[key], sv); continue
@@ -372,6 +466,8 @@ def install(name):
     _, play = load(name)
     for f in play["out"].rglob("*.mp4"):
         if "raw" in f.relative_to(play["out"]).parts: continue      # 녹화 원본은 캐시에만 둔다
+        if LANG and f.parent.name != LANG: continue
+        if play.get("search") is False and f.name == "search.mp4": continue      # 앱 스크립트가 만든 것을 옛 녹화로 덮지 않는다
         to = play["root"] / "docs/screenshots" / f.relative_to(play["out"])
         to.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, to); print(to)
 
@@ -386,8 +482,12 @@ if __name__ == "__main__":
     if cmd == "build": build(name)
     elif cmd == "record": record(name, "--dump" in sys.argv)
     elif cmd == "make": make(name)
+    elif cmd == "langs":
+        path, play = load(name)
+        for l in store_locales(play):
+            if not l.startswith("en"): print(l, lproj(path.stem, l))
     elif cmd == "install": install(name)
     elif cmd == "fit":
-        t = pathlib.Path(tempfile.mkdtemp(prefix="store-video-"))
+        t = scratch()
         p0, p1, p2, angle, W, H = fit(load(name)[1], t, sys.argv[3] if len(sys.argv) > 3 else "en-US"); print(p0.round(1), p1.round(1), p2.round(1), f"{angle:.2f}°", W, H)
     else: sys.exit(__doc__)

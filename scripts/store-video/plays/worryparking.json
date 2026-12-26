@@ -31,7 +31,7 @@
   ],
   [
    "type",
-   "Did I sound rude in that email?"
+   "{word}"
   ],
   [
    "wait",
@@ -75,5 +75,31 @@
  "creative_lang": {
   "en-US": "en",
   "en-GB": "en-GB"
+ },
+ "words": {
+  "tr": "Yöneticimin cevabı çok kısaydı. Bir şey mi yanlış yaptım?",
+  "nl": "Het antwoord van mijn leidinggevende was zo kort. Heb ik iets verkeerd gedaan?",
+  "ja": "上司の返信が短すぎる。私、何かした？",
+  "de": "Die Antwort meines Chefs war so kurz. Habe ich etwas falsch gemacht?",
+  "ru": "Ответ начальника такой короткий. Я что-то сделал не так?",
+  "pl": "Odpowiedź szefa była taka krótka. Czy coś zrobiłem źle?",
+  "fi": "Esihenkilöni vastaus oli niin lyhyt. Tein jotain väärin?",
+  "en": "Did I sound rude in that email?",
+  "it": "La risposta del mio capo era così breve. Ho sbagliato qualcosa?",
+  "zh-Hans": "领导回的消息那么短，是我做错什么了吗？",
+  "fr": "La réponse de mon chef était si courte. Ai-je fait quelque chose de mal ?",
+  "el": "Η απάντηση του προϊσταμένου μου ήταν τόσο σύντομη. Έκανα κάτι λάθος;",
+  "pt-BR": "A resposta do meu chefe foi tão curta. Será que fiz algo errado?",
+  "ko": "팀장님 답장이 너무 짧았어. 내가 뭘 잘못한 걸까?",
+  "vi": "Tin nhắn trả lời của sếp ngắn quá. Mình có làm sai gì không?",
+  "cs": "Odpověď šéfa byla tak krátká. Udělal(a) jsem něco špatně?",
+  "id": "Balasan atasanku singkat sekali. Apa aku melakukan kesalahan?",
+  "da": "Min chefs svar var så kort. Gjorde jeg noget forkert?",
+  "th": "หัวหน้าตอบสั้นมากเลย ฉันทำอะไรผิดหรือเปล่า?",
+  "sv": "Chefens svar var så kort. Gjorde jag något fel?",
+  "es": "La respuesta de mi jefe fue tan corta. ¿Hice algo mal?",
+  "ar": "ردّ مديري كان مقتضبًا جدًا. هل أخطأت في شيء؟",
+  "zh-Hant": "主管回的訊息那麼短，是我做錯什麼了嗎？",
+  "nb": "Svaret fra sjefen min var så kort. Gjorde jeg noe galt?"
  }
 }
