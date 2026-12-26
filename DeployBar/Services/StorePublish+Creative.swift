@@ -198,6 +198,13 @@ extension StorePublish {
         return "\(refPrefix) \(url.lastPathComponent) \(hash)"
     }
 
+    /// 스토어에 걸린 채로 둘 수 있는 영상인가. 레포에 이 언어의 영상이 없을 때 그림으로 되돌리지 않으려고 본다.
+    /// 애플이 받지 않은 영상은 지키지 않는다 — 칸에 남으면 심사 제출이 막힌다.
+    static func keepsStoreVideo(_ a: ASCClient.LibraryAsset?) -> Bool {
+        guard let a, a.kind == .video else { return false }
+        return !["FAILED", "REJECTED", "ARCHIVED", "AWAITING_UPLOAD"].contains(a.state)
+    }
+
     // ── 올리기 ──────────────────────────────────────────────────────────
     static func pushCreatives(_ app: ManagedApp, appId: String, version: ASCClient.Version,
                               poster: Double?, options: Options,
@@ -231,6 +238,20 @@ extension StorePublish {
         var uploaded: [(kind: ASCClient.MediaKind, id: String, label: String)] = []
         var placedFor: [String: [String]] = [:]       // 자산 id → 이번에 만든 배치들
         var warnedExtra = Set<String>()
+        var keepVideo = Set<String>()                 // 스토어의 검색 결과 영상을 지킬 언어
+
+        // 판매 중인 버전에서 이 언어에 걸린 검색 결과 영상. 필요할 때 한 번만 읽는다.
+        var liveTexts: [ASCClient.StoreText]?
+        func liveVideo(_ locale: String) async throws -> ASCClient.LibraryAsset? {
+            if liveTexts == nil {
+                let versions = try await ASCClient.appStoreVersions(appId: appId, platform: .iOS)
+                let live = versions.first { $0.state == "READY_FOR_SALE" && $0.id != version.id }
+                liveTexts = live == nil ? [] : try await ASCClient.storeTexts(versionId: live!.id)
+            }
+            guard let t = liveTexts?.first(where: { $0.locale == locale }) else { return nil }
+            return try await ASCClient.creativePlacements(localizationId: t.id)
+                .first { $0.placementType == SearchVideo.slot && keepsStoreVideo($0.asset) }?.asset
+        }
 
         func asset(for c: CreativeFile) async throws -> String {
             if let id = assetFor[c.file.path] { return id }
@@ -258,8 +279,29 @@ extension StorePublish {
             }
             var placements = try await ASCClient.creativePlacements(localizationId: t.id)
 
+            // 스토어의 검색 결과 영상은 레포에 그림만 남아 있어도 지킨다 (올라간 영상은 레포에서 지운다).
+            // 새 버전의 칸이 비었으면 판매 중인 버전에 걸린 영상을 그대로 이어 붙인다.
+            if byType[SearchVideo.slot]?.kind != .video {
+                let placed = placements.filter { $0.placementType == SearchVideo.slot }
+                if placed.isEmpty, let slot = catalog.slots[SearchVideo.slot], let old = try await liveVideo(t.locale) {
+                    let label = "\(lang) \(creativeLabel(SearchVideo.slot)) ← 판매 중인 버전의 영상"
+                    if options.dryRun { report.changed.append("\(label) (미리보기)"); keepVideo.insert(t.locale) }
+                    else {
+                        do {
+                            _ = try await ASCClient.createPlacement(localizationId: t.id, placementType: SearchVideo.slot,
+                                                                    group: slot.group, kind: .video, assetId: old.id)
+                            report.changed.append(label); keepVideo.insert(t.locale)
+                        } catch { report.warnings.append("\(label) 을 잇지 못했습니다: \(reason(error))") }
+                    }
+                } else if placed.contains(where: { keepsStoreVideo($0.asset) }) {
+                    report.kept.append("\(lang) \(creativeLabel(SearchVideo.slot)) 는 스토어의 영상을 유지합니다")
+                    keepVideo.insert(t.locale)
+                }
+            }
+
             if options.shotMode == .replaceAll && !options.dryRun {
-                for p in placements where byType[p.placementType] == nil {
+                for p in placements where byType[p.placementType] == nil
+                    && !(p.placementType == SearchVideo.slot && keepVideo.contains(t.locale)) {
                     try? await ASCClient.deletePlacement(id: p.id)
                     report.changed.append("\(lang) \(creativeLabel(p.placementType)) 비움 (레포에 없음)")
                 }
@@ -268,6 +310,8 @@ extension StorePublish {
 
             for type in ASCClient.creativeTypes {
                 guard let c = byType[type], let slot = catalog.slots[type] else { continue }
+                if type == SearchVideo.slot && keepVideo.contains(t.locale) { continue }
+                if options.videosOnly && c.kind != .video { continue }
                 let label = "\(lang) \(creativeLabel(type))"
                 let existing = placements.filter { $0.placementType == type }
                 let ref = creativeReference(c.file)

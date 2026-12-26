@@ -60,6 +60,15 @@ extension CLI {
         check("옛 영상", SearchVideo.judge(reference: "a", placed: asset(.video, "b", "APPROVED")), wrong)
         check("처리 실패", SearchVideo.judge(reference: "a", placed: asset(.video, "a", "FAILED")), wrong)
         check("레포에 영상 없음", SearchVideo.judge(reference: nil, placed: asset(.image, "a", "APPROVED"))) { $0 == .none }
+        check("레포에서 지운 영상이 스토어에 있음", SearchVideo.judge(reference: nil, placed: asset(.video, "a", "APPROVED"))) { $0 == .live }
+        check("레포에서 지운 영상을 애플이 거절", SearchVideo.judge(reference: nil, placed: asset(.video, "a", "REJECTED")), wrong)
+        for (name, placed, keep) in [("스토어 영상 지킴", asset(.video, "a", "APPROVED"), true), ("거절된 영상은 안 지킴", asset(.video, "a", "REJECTED"), false),
+                                     ("스토어 그림은 바꿈", asset(.image, "a", "APPROVED"), false), ("빈칸은 채움", nil, false)]
+            as [(String, ASCClient.LibraryAsset?, Bool)] {
+            let ok = StorePublish.keepsStoreVideo(placed) == keep
+            if !ok { bad += 1 }
+            print("\(ok ? "✅" : "❌") \(name)")
+        }
         print(bad == 0 ? "\n✅ 모두 통과" : "\n❌ \(bad)개 실패")
         exit(bad == 0 ? 0 : 1)
     }

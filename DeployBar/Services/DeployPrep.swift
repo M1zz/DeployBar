@@ -240,7 +240,9 @@ enum DeployPrep {
                     }
                 }
                 let still = a.locales.filter { StorePublish.creativesFor($0, resolved: byLocale).byType[SearchVideo.slot]?.kind != .video }
-                if !still.isEmpty {
+                // 스토어에 올린 뒤 레포에서 지운 앱은 다시 만들라고 하지 않는다
+                let inStore = FileManager.default.fileExists(atPath: "\(app.path)/\(StorePublish.canonicalCreativeDir)/\(SearchVideo.inStoreNote)")
+                if !still.isEmpty, !inStore {
                     a.notes.append("권장: 검색 결과 영상(`\(StorePublish.canonicalCreativeDir)/<로케일>/search.mp4`, 3840×2560 · 5~30초)이 없는 언어 \(still.count)개 — 그 언어는 그림이 나갑니다. 본보기: 클립키보드 `scripts/make_search_video.py`")
                 }
                 for row in rows.filter({ $0.file.problem != nil }).prefix(3) {

@@ -9,9 +9,11 @@ import Foundation
 //  · 레포에 영상이 없는 언어 → 막지 않고 결과에 말한다 (그 언어는 그림이 나간다)
 enum SearchVideo {
     static let slot = "APP_STORE_SEARCH_RESULTS_ASSET"
+    /// 영상을 스토어에 올린 뒤 레포에서 지웠다는 표시. 되살리는 방법이 적혀 있다.
+    static let inStoreNote = "videos-in-store.txt"
 
     enum State: Equatable {
-        case live                 // 레포의 영상이 걸려 있고 처리도 끝났다
+        case live                 // 레포의 영상(레포에서 지웠으면 스토어의 영상)이 걸려 있고 처리도 끝났다
         case processing           // 걸렸지만 애플이 아직 처리 중
         case wrong(String)        // 레포에 영상이 있는데 스토어는 다르다
         case none                 // 레포에 영상이 없다
@@ -35,7 +37,15 @@ enum SearchVideo {
 
     /// 한 언어의 판단. `reference` 는 레포 영상의 이름표(내용 해시 포함), 레포에 영상이 없으면 nil.
     static func judge(reference: String?, placed: ASCClient.LibraryAsset?) -> State {
-        guard let reference else { return .none }
+        guard let reference else {
+            // 올라간 뒤 레포에서 지운 영상. 스토어 것이 원본이다
+            guard let placed, placed.kind == .video else { return .none }
+            switch placed.state {
+            case "AWAITING_UPLOAD", "UPLOAD_COMPLETE": return .processing
+            case "FAILED", "REJECTED", "ARCHIVED": return .wrong("애플이 받지 않았습니다 (\(placed.stateDetail ?? placed.state))")
+            default: return .live
+            }
+        }
         guard let placed else { return .wrong("칸이 비어 있습니다") }
         guard placed.kind == .video else { return .wrong("영상 대신 그림이 걸려 있습니다 (\(placed.fileName))") }
         guard placed.referenceName == reference else { return .wrong("레포와 다른 영상이 걸려 있습니다 (\(placed.fileName))") }
@@ -56,9 +66,8 @@ enum SearchVideo {
         var out = Result()
         for t in texts.sorted(by: { $0.locale < $1.locale }) {
             let want = StorePublish.creativesFor(t.locale, resolved: files).byType[slot].flatMap { $0.kind == .video ? $0 : nil }
-            guard let want else { out.rows.append((t.locale, .none)); continue }
             let placed = try await ASCClient.creativePlacements(localizationId: t.id).first { $0.placementType == slot }?.asset
-            out.rows.append((t.locale, judge(reference: StorePublish.creativeReference(want.file), placed: placed)))
+            out.rows.append((t.locale, judge(reference: want.map { StorePublish.creativeReference($0.file) ?? "" }, placed: placed)))
         }
         return out
     }
