@@ -191,7 +191,9 @@ extension StorePublish {
                 let existing = sets.first { $0.previewType == type }
                 let same = existing.map { set in
                     set.previews.count == sorted.count &&
-                    zip(set.previews, sorted).allSatisfy { $0.fileName == $1.lastPathComponent
+                    // 올리다 끊긴 파일 · 애플이 거절한 파일은 이름과 크기가 같아도 다시 올린다
+                    zip(set.previews, sorted).allSatisfy { !["AWAITING_UPLOAD", "FAILED"].contains($0.state)
+                        && $0.fileName == $1.lastPathComponent
                         && $0.fileSize == ((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size] as? NSNumber)??.intValue ?? -1) }
                 } ?? false
                 if same && options.shotMode != .replaceAll && !options.replaceShots {
