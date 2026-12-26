@@ -418,7 +418,7 @@ def fit(play, tmp, locale="en-US"):
 def make(name):
     _, play = load(name)
     video = raw(play)
-    other = raw(load(play["search"])[1]) if "search" in play else video     # 검색 결과 그림이 아이패드인 앱은 그 녹화를 쓴다
+    other = raw(load(play["search"])[1]) if play.get("search") else video     # 검색 결과 그림이 아이패드인 앱은 그 녹화를 쓴다
     shots = play["out"]
     d = duration(video)
     if not 11 <= d <= 30: sys.exit(f"녹화가 {d:.1f}초다. 15~30초로 맞춘다")
@@ -437,6 +437,7 @@ def make(name):
                f"{hold},scale={PW}:{PH}:force_original_aspect_ratio=increase:flags=lanczos,crop={PW}:{PH},setsar=1,format=yuv420p,{BT709}",
                "-map", "0:v", "-map", "1:a", "-t", f"{total:.2f}", *ENCODE, pv)
             preview = pv
+        if play.get("search") is False: continue      # 검색 결과 영상을 앱 스크립트가 따로 만드는 앱
         p0, p1, p2, angle, W, H = fit(play, tmp, loc)
         key = (tmp / "bg.png").read_bytes()
         if key in done: shutil.copyfile(done[key], sv); continue
@@ -466,6 +467,7 @@ def install(name):
     for f in play["out"].rglob("*.mp4"):
         if "raw" in f.relative_to(play["out"]).parts: continue      # 녹화 원본은 캐시에만 둔다
         if LANG and f.parent.name != LANG: continue
+        if play.get("search") is False and f.name == "search.mp4": continue      # 앱 스크립트가 만든 것을 옛 녹화로 덮지 않는다
         to = play["root"] / "docs/screenshots" / f.relative_to(play["out"])
         to.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(f, to); print(to)
 
