@@ -96,5 +96,5 @@
    7
   ]
  ],
- "prepare": "swiftc -parse-as-library -o \"$DATA/tmp/host\" \"$TOOL/prepare/stickyremote-host.swift\" ../Shared/RemoteProtocol.swift && (nohup \"$DATA/tmp/host\" >/tmp/store-video-host.log 2>&1 &)"
+ "prepare": "pkill -f '/tmp/host$'; swiftc -parse-as-library -o \"$DATA/tmp/host\" \"$TOOL/prepare/stickyremote-host.swift\" ../Shared/RemoteProtocol.swift && (nohup \"$DATA/tmp/host\" >/tmp/store-video-host.log 2>&1 &)"
 }
