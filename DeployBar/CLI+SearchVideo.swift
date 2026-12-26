@@ -8,7 +8,7 @@ extension CLI {
     static let searchVideoFlags: Set<String> = ["--searchvideo", "--selftest-searchvideo"]
     static let searchVideoUsage = """
 
-      --searchvideo <앱>         스토어의 언어마다 레포의 검색 결과 영상이 걸려 있는지 (읽기만 · 배포 때도 제출 직전에 저절로)
+      --searchvideo <앱>         스토어의 언어마다 레포의 검색 결과 영상과 미리보기 영상이 올라가 있는지 (읽기만 · 배포 때도 제출 직전에 저절로)
       --selftest-searchvideo     그 판단 규칙 검증
     """
 
@@ -34,6 +34,12 @@ extension CLI {
                 let r = try await SearchVideo.check(app.path, versionId: v.id)
                 SearchVideo.lines(r).forEach { print("   \($0)") }
                 if !r.wrong.isEmpty { code = 1 }
+                // 미리보기 영상도 같이 본다. 레포에 있는 파일이 이름 · 크기까지 같게 올라가 있고 처리가 끝났는지
+                let p = try await StorePublish.previewsInStore(app.path, versionId: v.id)
+                if p.total > 0 {
+                    print("   \(p.missing.isEmpty ? "✅" : "❌") 미리보기 영상 — 레포의 \(p.total)개 언어 가운데 \(p.total - p.missing.count)개가 올라가 있습니다")
+                    if !p.missing.isEmpty { print("      빠진 언어: \(p.missing.map { Locales.displayName($0) }.joined(separator: ", "))"); code = 1 }
+                }
             } catch { print("❌ \(error.localizedDescription)"); code = 1 }
             sem.signal()
         }
