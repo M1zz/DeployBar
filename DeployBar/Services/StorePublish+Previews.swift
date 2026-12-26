@@ -124,6 +124,25 @@ extension StorePublish {
         return group(files, platform: platform).byType.keys.first { deviceFamily($0) == "iPhone" }
     }
 
+    /// 레포에 미리보기 영상이 있는 스토어 언어 수와, 그 가운데 스토어에 같은 파일이 없거나 처리가 안 끝난 언어. 읽기만 한다.
+    static func previewsInStore(_ root: String, versionId: String) async throws -> (total: Int, missing: [String]) {
+        let texts = try await ASCClient.storeTexts(versionId: versionId)
+        let resolved = resolvePreviews(root, locales: texts.map(\.locale))
+        var total = 0, missing: [String] = []
+        for t in texts.sorted(by: { $0.locale < $1.locale }) {
+            let files = previewFiles(resolved, for: t.locale)
+            guard !files.isEmpty else { continue }
+            total += 1
+            let placed = try await ASCClient.previewSets(localizationId: t.id).flatMap(\.previews)
+            let ok = files.allSatisfy { f in
+                let bytes = (try? FileManager.default.attributesOfItem(atPath: f.path)[.size] as? NSNumber)??.intValue ?? -1
+                return placed.contains { $0.fileName == f.lastPathComponent && $0.fileSize == bytes && $0.state == "COMPLETE" }
+            }
+            if !ok { missing.append(t.locale) }
+        }
+        return (total, missing)
+    }
+
     // ── 올리기 ──────────────────────────────────────────────────────────
     static func pushPreviews(_ app: ManagedApp, version: ASCClient.Version, platform: Platform,
                              poster: Double?, options: Options,
