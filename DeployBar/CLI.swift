@@ -44,6 +44,7 @@ enum CLI {
       --shotplan <앱>            docs/screenshots 의 그림이 어느 기기 자리에 올라갈지 (네트워크 없음)
       --todo <앱>                제출까지 남은 일 — 도구가 할 것 / 사람만 할 수 있는 것
       --publish <앱> [--dry-run] [--text-only] 스토어 페이지 올리기 (문구·스크린샷·버전·빌드 연결 · --text-only 면 문구만)
+                 [--videos-only]  영상만 올린다 (미리보기 · 검색 결과 영상 · 이미 열린 버전에만, 문구와 그림은 그대로)
                      [--overwrite]  스토어에 이미 있는 글까지 레포 글로 덮어쓴다
                      [--replace-shots]  모든 언어 그림이 준비됐을 때만 기존 스크린샷을 지우고 올린다
       --a11y <앱> [--dry-run]    APPSTORE.md 의 `## 손쉬운 사용` 을 '앱의 손쉬운 사용' 에 게시
@@ -83,7 +84,7 @@ enum CLI {
         "--status", "--pull", "--audit", "--doctor", "--builds", "--prompt", "--template", "--write",
         "--notes", "--reponotes", "--check", "--verbose", "--shots", "--video", "--creative", "--logs",
         "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords",
-        "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
+        "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--videos-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
         "--shotplan", "--todo", "--prepare", "--lang", "--storetext",
         "--ready", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
         "--dsym", "--platform",
@@ -998,6 +999,12 @@ enum CLI {
         // 문구만 — 배포가 도는 중에 빈 언어 칸만 채울 때. 버전·빌드·그림·연령 등급은 건드리지 않는다
         if CommandLine.arguments.contains("--text-only") {
             o.screenshots = false; o.previews = false; o.creatives = false; o.attachBuild = false; o.ageRating = false; o.createVersion = false; o.manualCheck = false
+            o.accessibility = false; o.events = false
+        }
+        // 영상만 — 미리보기와 검색 결과 · 헤더의 영상. 이미 열려 있는 버전에만 올리고 문구 · 그림 · 빌드는 건드리지 않는다
+        if CommandLine.arguments.contains("--videos-only") {
+            o.videosOnly = true
+            o.text = false; o.screenshots = false; o.attachBuild = false; o.ageRating = false; o.createVersion = false; o.manualCheck = false
             o.accessibility = false; o.events = false
         }
         let sem = DispatchSemaphore(value: 0)

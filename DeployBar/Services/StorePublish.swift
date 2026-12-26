@@ -22,6 +22,7 @@ enum StorePublish {
         var screenshots = true        // docs/screenshots/ 를 올린다
         var previews = true           // docs/screenshots/preview/ 의 미리보기 영상을 올린다
         var creatives = true          // docs/screenshots/creative/ 의 헤더·검색 결과 자산을 올린다
+        var videosOnly = false        // 헤더·검색 결과 가운데 영상만 올린다 (그림은 그대로)
         /// 올린 영상의 처리를 기다렸다가 대표 프레임을 정할 최대 시간(초). 헤더·검색 결과 자산의 처리 대기도 같은 값
         var previewWait: TimeInterval = 600
         var ageRating = true          // APPSTORE.md 가 "해당 없음" 이라고 적었을 때만
