@@ -322,9 +322,9 @@ enum Scaffold {
         # 필수: archive 할 scheme
         SCHEME=\(scheme)
 
-        # 플랫폼 (ios | macos). 자동 판별이 맞으면 지워도 된다.
+        # 플랫폼 (\(Platform.envNames)). 둘 이상이면 쉼표로. 자동 판별이 맞으면 지워도 된다.
         # 멀티플랫폼 타겟은 SDKROOT 만으로 구분되지 않아 명시해 두는 편이 안전하다.
-        PLATFORM=\(platform == .macOS ? "macos" : "ios")
+        PLATFORM=\(platform.envName)
 
         # 권장: 버전·빌드번호의 단일 소스. 없으면 project.pbxproj 를 직접 고친다(타겟이 여러 개면 위험).
         \(xcconfigLine.replacingOccurrences(of: " = ", with: "="))

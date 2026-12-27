@@ -39,10 +39,12 @@ enum StoreMeta {
         var supportUrl: String?
         var marketingUrl: String?
         var privacyPolicyUrl: String?
+        /// 방침 본문. Apple TV 에는 브라우저가 없어 tvOS 앱은 주소 말고 글이 있어야 심사에 낼 수 있다.
+        var privacyPolicyText: String?
 
         var isEmpty: Bool {
             [name, subtitle, description, keywords, promotionalText,
-             supportUrl, marketingUrl, privacyPolicyUrl].allSatisfy { $0 == nil }
+             supportUrl, marketingUrl, privacyPolicyUrl, privacyPolicyText].allSatisfy { $0 == nil }
         }
     }
 
@@ -146,6 +148,7 @@ enum StoreMeta {
             case .supportUrl: e.supportUrl = firstURL(text)
             case .marketingUrl: e.marketingUrl = firstURL(text)
             case .privacyPolicyUrl: e.privacyPolicyUrl = firstURL(text)
+            case .privacyPolicyText: e.privacyPolicyText = text
             case .unknown: return
             }
             entries[loc] = e
@@ -229,13 +232,13 @@ enum StoreMeta {
     }
 
     enum Field { case name, subtitle, description, keywords, promotionalText
-                         case supportUrl, marketingUrl, privacyPolicyUrl, unknown }
+                         case supportUrl, marketingUrl, privacyPolicyUrl, privacyPolicyText, unknown }
 
     static func normalizeField(_ raw: String) -> Field {
         let k = Locales.normalizeName(raw)
         func has(_ words: [String]) -> Bool { words.contains { k.contains($0) } }
         // 긴 것부터 본다 — "개인정보처리방침url" 이 "url" 에 먼저 걸리면 안 된다
-        if has(["개인정보", "privacy"]) { return .privacyPolicyUrl }
+        if has(["개인정보", "privacy"]) { return has(["본문", "text", "appletv"]) ? .privacyPolicyText : .privacyPolicyUrl }
         if has(["지원", "support"]) { return .supportUrl }
         if has(["마케팅", "marketing"]) { return .marketingUrl }
         if has(["프로모션", "홍보", "promotional", "promo"]) { return .promotionalText }

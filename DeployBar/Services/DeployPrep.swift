@@ -29,7 +29,7 @@ enum DeployPrep {
         var notes: [String] = []
         var hasWatch = false
         var hasPad = false
-        /// 대표 말고 더 도는 플랫폼 (deploy.env 의 PLATFORM=ios,visionos 의 뒤쪽). 그 플랫폼 그림도 언어마다 있어야 한다.
+        /// 대표 말고 더 도는 플랫폼 (deploy.env 의 PLATFORM=ios,visionos,tvos 의 뒤쪽). 그 플랫폼 그림도 언어마다 있어야 한다.
         var extraPlatforms: [Platform] = []
         /// 아이패드 전용(TARGETED_DEVICE_FAMILY 가 2 뿐) — 아이폰 그림을 요구하지 않는다
         var padOnly = false
@@ -59,7 +59,7 @@ enum DeployPrep {
         a.hasWatch = pbx.contains("SDKROOT = watchos")
         // 본체 타깃을 **iOS SDK 로** 본다. 그냥 읽으면 Catalyst 앱은 Mac 쪽 조건부 값("2,6")이 나와
         // 아이폰 전용 앱도 아이패드 지원으로 잡힌다 (두번알림이 그랬다).
-        a.hasPad = info?.platform != .macOS && iosFamily(r, bundleId: info?.bundleId).contains("2")
+        a.hasPad = info?.platform != .macOS && info?.platform != .tvOS && iosFamily(r, bundleId: info?.bundleId).contains("2")
         a.padOnly = padOnly(r, info: info)
         a.extraPlatforms = Array(r.platforms.dropFirst())
 
@@ -90,13 +90,16 @@ enum DeployPrep {
         // 3) 스토어 문구 — 언어마다 모든 칸, 그 언어로, 한도 안에서
         let meta = StoreMeta.read(app.path, locales: a.locales)
         if meta == nil { gap("스토어 문구", "APPSTORE.md 가 없습니다 — `\(cli) --storemeta \(app.name) --write` 로 뼈대를 만드세요", a.locales) }
+        // Apple TV 에는 브라우저가 없어 방침을 주소로 못 연다 — 애플이 본문을 요구한다
+        let shipsTV = info?.platform == .tvOS || a.extraPlatforms.contains(.tvOS)
         for loc in a.locales {
             let e = meta?.entries.first { Locales.sameLanguage($0.key, loc) }?.value
             let name = Locales.displayName(loc)
             let fields: [(String, String?)] = [("이름", e?.name), ("부제", e?.subtitle), ("키워드", e?.keywords),
                                                 ("프로모션 텍스트", e?.promotionalText), ("설명", e?.description),
                                                 ("지원 URL", e?.supportUrl), ("개인정보처리방침 URL", e?.privacyPolicyUrl)]
-            let missing = fields.filter { ($0.1 ?? "").isEmpty }.map(\.0)
+            var missing = fields.filter { ($0.1 ?? "").isEmpty }.map(\.0)
+            if shipsTV, (e?.privacyPolicyText ?? "").isEmpty { missing.append("개인정보처리방침 본문(Apple TV)") }
             if !missing.isEmpty { gap("스토어 문구", "\(name) — \(missing.joined(separator: "·")) 없음", [loc]) }
             if let e {
                 for p in StoreMeta.problems(loc, e) { gap("스토어 문구", p, [loc]) }
@@ -226,7 +229,7 @@ enum DeployPrep {
 
         // 5-1) 헤더 · 검색 결과 — iOS·iPadOS 27 의 크리에이티브 자산. 스크린샷과 같은 무게로 언어마다 있어야 한다.
         //      업로드와 같은 함수(creativePlan · creativesFor)로 판단한다. 규격은 내장 사본이라 네트워크를 쓰지 않는다
-        if info?.platform != .macOS {
+        if info?.platform != .macOS, info?.platform != .tvOS {
             let rows = await StorePublish.creativePlan(app.path, locales: a.locales)
             if rows.isEmpty {
                 gap("헤더·검색 결과", "\(StorePublish.canonicalCreativeDir)/ 가 없습니다 — 헤더(3840×1646)·검색 결과(3840×2560)를 언어마다 만드세요", a.locales)
@@ -299,7 +302,7 @@ enum DeployPrep {
     /// 아이패드 전용 앱인가 — 본체가 iOS SDK 로 "2" 하나만 대상으로 한다.
     /// 스크린샷의 대표 기기가 아이폰이 아니라 아이패드가 된다 (애플이 아이폰 그림을 요구하지 않는다).
     static func padOnly(_ r: ResolvedApp, info: BuildInfo?) -> Bool {
-        guard let info, info.platform != .macOS else { return false }
+        guard let info, info.platform != .macOS, info.platform != .tvOS else { return false }
         return iosFamily(r, bundleId: info.bundleId) == ["2"]
     }
 
@@ -416,6 +419,10 @@ enum DeployPrep {
         if extraPlatforms.contains(.visionOS) {
             s += "   - 이 앱은 **Apple Vision Pro** 에도 나간다: 같은 폴더에 3840×2160(Vision Pro 시뮬레이터 캡처 그대로) 그림도 언어마다 둔다. 합성 없이 창이 방 안에 뜬 모습이면 된다.\n"
         }
+        if extraPlatforms.contains(.tvOS) {
+            s += "   - 이 앱은 **Apple TV** 에도 나간다: 같은 폴더에 1920×1080 가로 그림도 언어마다 둔다(4K 캡처는 줄인다 — 3840×2160 은 Vision Pro 와 겹쳐 쓰지 않는다).\n"
+            s += "   - Apple TV 는 개인정보처리방침 **본문**도 필요하다: `APPSTORE.md` 언어 절마다 `### 개인정보처리방침 본문`.\n"
+        }
         s += """
            - 확인: `\(cli) --shotplan \(app)` 끝의 `뱃지: ✅ 준비됨` 이어야 하고, '올라가지 않는 파일' 이 없어야 한다.
         5-1. 헤더 · 검색 결과 (iOS) — 스크린샷처럼 **언어마다** 둔다. 제품 페이지 맨 위와 검색 결과에 뜨는 그림이다.
@@ -511,7 +518,7 @@ enum DeployPrep {
         step("앱 번역 — .xcstrings 의 `\(lang)` 값을 전부 채운다(복수형·기기별 variations 안까지). 한국어 원문 기준, 직역 금지. `\(cli) --doctor \(app.name)` 에 이 언어 구멍이 없어야 한다. InfoPlist.xcstrings(권한 문구·앱 이름)도 잊지 마.")
         step("스토어 문구 — `APPSTORE.md` 에 `## \(lang)` 절을 만들고 이름·부제·키워드·프로모션 텍스트·설명·지원 URL·개인정보처리방침 URL 을 **전부** 쓴다. `\(base)` 절을 출발점으로 삼되 그 나라 앱스토어 문체로 새로 쓰고, 키워드는 그 나라 사람이 검색창에 칠 말로 다시 고른다.")
         step("릴리즈노트 — `RELEASE_NOTES.md` 의 `## \(a.version)` 에 `### 앱스토어 (\(lang))` 절(제목의 로케일 코드로 언어를 알아본다). 다른 언어와 항목 수·순서를 맞춘다.")
-        step("스크린샷 — `docs/screenshots/marketing/\(lang)/` 에 이 언어 화면으로 찍는다(시뮬레이터 언어를 `\(lang)` 로). `\(cli) --shots \(app.name)` 의 지시와 appstore-assets 스킬을 따르되 **이 언어만** 찍는다." + (a.hasPad ? " 아이패드 2064×2752 도." : "") + (a.hasWatch ? " 워치 416×496 도." : "") + (a.extraPlatforms.contains(.visionOS) ? " Vision Pro 3840×2160 도." : ""))
+        step("스크린샷 — `docs/screenshots/marketing/\(lang)/` 에 이 언어 화면으로 찍는다(시뮬레이터 언어를 `\(lang)` 로). `\(cli) --shots \(app.name)` 의 지시와 appstore-assets 스킬을 따르되 **이 언어만** 찍는다." + (a.hasPad ? " 아이패드 2064×2752 도." : "") + (a.hasWatch ? " 워치 416×496 도." : "") + (a.extraPlatforms.contains(.visionOS) ? " Vision Pro 3840×2160 도." : "") + (a.extraPlatforms.contains(.tvOS) ? " Apple TV 1920×1080 도." : ""))
         step("헤더·검색 결과 — `\(StorePublish.canonicalCreativeDir)/\(lang)/header.png`(3840×1646) · `search.png`(3840×2560). 생성 스크립트가 있으면 이 언어의 문구만 더해 다시 돌린다(`\(cli) --shots \(app.name) --creative`).")
         step("확인 — `\(cli) --prepare \(app.name) --lang \(lang)` 의 끝이 `✅ \(name) 완비` 여야 한다. 그다음 커밋한다(메시지에 \(name) 추가라고 적는다).")
 

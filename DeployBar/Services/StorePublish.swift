@@ -439,6 +439,8 @@ enum StorePublish {
             }
         }
         // 그다음 스토어의 앱 정보마다 맞는 레포 글로 맞춘다 (버전 문구와 같은 규칙)
+        let r = AppRepo.resolve(app)
+        let shipsTV = r.platforms.contains(.tvOS) || (try? AppRepo.buildSettings(r))?.platform == .tvOS
         for t in infos.sorted(by: { $0.locale < $1.locale }) {
             guard let (_, entry) = StoreMeta.entry(for: t.locale, in: meta.entries) else { continue }
             let loc = t.locale
@@ -455,6 +457,19 @@ enum StorePublish {
             put("name", entry.name, t.name)
             put("subtitle", entry.subtitle, t.subtitle)
             put("privacyPolicyUrl", entry.privacyPolicyUrl, t.privacyPolicyUrl)
+            // 방침 본문은 Apple TV 판이 있는 앱만. tvOS 바퀴를 기다리지 않는다 — 앞 바퀴가 심사에 들어가면 앱 정보가 잠긴다.
+            // 따로 보낸다: 스토어에 tvOS 가 아직 없어 거절당해도 iOS 배포까지 멈추면 안 된다.
+            if shipsTV { put("privacyPolicyText", entry.privacyPolicyText, t.privacyPolicyText) }
+            if let text = fields.removeValue(forKey: "privacyPolicyText") {
+                let label = "\(Locales.displayName(loc)) \(fieldLabel("privacyPolicyText"))"
+                if options.dryRun { report.changed.append("\(label) (미리보기)") }
+                else {
+                    do {
+                        try await ASCClient.patchInfoText(id: t.id, fields: ["privacyPolicyText": text])
+                        report.changed.append(label)
+                    } catch { report.warnings.append("\(label) 을 넣지 못했습니다 — \(reason(error))") }
+                }
+            }
             guard !fields.isEmpty else { continue }
             let names = fields.keys.sorted().map(fieldLabel).joined(separator: "·")
             if options.dryRun {
@@ -497,6 +512,7 @@ enum StorePublish {
         case "name": return "이름"
         case "subtitle": return "부제"
         case "privacyPolicyUrl": return "개인정보처리방침 URL"
+        case "privacyPolicyText": return "개인정보처리방침 본문"
         default: return key
         }
     }
@@ -1411,6 +1427,7 @@ enum StorePublish {
         switch platform {
         case .macOS: return "Mac"
         case .visionOS: return "Vision"
+        case .tvOS: return "TV"
         case .iOS: return padOnly ? "iPad" : "iPhone"
         }
     }
@@ -1443,6 +1460,7 @@ enum StorePublish {
         if type.hasPrefix("APP_IPAD") { return "iPad" }
         if type == "APP_DESKTOP" { return "Mac" }
         if type == "APP_APPLE_VISION_PRO" { return "Vision" }
+        if type == "APP_APPLE_TV" { return "TV" }
         return "iPhone"
     }
 
@@ -1471,6 +1489,10 @@ enum StorePublish {
         // Apple Vision Pro — 시뮬레이터 `simctl io screenshot` 이 뱉는 크기 그대로다
         if platform == .visionOS {
             return (a, b) == (2160, 3840) ? "APP_APPLE_VISION_PRO" : nil
+        }
+        // Apple TV — 가로만. 애플은 3840×2160 도 받지만 Vision Pro 와 크기가 같아 한 폴더에서 가를 수 없으므로 1080p 만 쓴다
+        if platform == .tvOS {
+            return (w, h) == (1920, 1080) ? "APP_APPLE_TV" : nil
         }
         switch (a, b) {
         case (1320, 2868), (1290, 2796), (1284, 2778):  return "APP_IPHONE_67"   // 6.9"·6.7"
@@ -1513,6 +1535,7 @@ enum StorePublish {
         case "APP_WATCH_SERIES_3": return "Apple Watch 42mm"
         case "APP_DESKTOP": return "Mac"
         case "APP_APPLE_VISION_PRO": return "Apple Vision Pro"
+        case "APP_APPLE_TV": return "Apple TV"
         default: return t
         }
     }

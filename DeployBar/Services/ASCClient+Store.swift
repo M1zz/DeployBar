@@ -263,10 +263,11 @@ extension ASCClient {
         var name: String = ""
         var subtitle: String = ""
         var privacyPolicyUrl: String = ""
+        var privacyPolicyText: String = ""
     }
     static func infoTexts(appInfoId: String) async throws -> [InfoText] {
         let j = try await api("GET", "/v1/appInfos/\(appInfoId)/appInfoLocalizations"
-            + "?limit=50&fields[appInfoLocalizations]=locale,name,subtitle,privacyPolicyUrl")
+            + "?limit=50&fields[appInfoLocalizations]=locale,name,subtitle,privacyPolicyUrl,privacyPolicyText")
         let data = j["data"] as? [[String: Any]] ?? []
         return data.compactMap { item in
             guard let id = item["id"] as? String,
@@ -275,7 +276,8 @@ extension ASCClient {
             return InfoText(id: id, locale: locale,
                             name: a["name"] as? String ?? "",
                             subtitle: a["subtitle"] as? String ?? "",
-                            privacyPolicyUrl: a["privacyPolicyUrl"] as? String ?? "")
+                            privacyPolicyUrl: a["privacyPolicyUrl"] as? String ?? "",
+                            privacyPolicyText: a["privacyPolicyText"] as? String ?? "")
         }
     }
 

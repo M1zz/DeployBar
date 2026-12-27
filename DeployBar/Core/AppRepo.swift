@@ -323,7 +323,8 @@ enum AppRepo {
             ? sdkroot.contains("macosx")
             : (supported.contains("macosx") && !supported.contains("iphoneos"))
         let isVisionOnly = supported.contains("xros") && !supported.contains("iphoneos") && !supported.contains("macosx")
-        var platform: Platform = isMac ? .macOS : (isVisionOnly ? .visionOS : .iOS)
+        let isTVOnly = supported.contains("appletvos") && !supported.contains("iphoneos") && !supported.contains("macosx")
+        var platform: Platform = isMac ? .macOS : (isVisionOnly ? .visionOS : (isTVOnly ? .tvOS : .iOS))
         if let first = r.platforms.first { platform = first }          // deploy.env 의 PLATFORM 이 최우선
         if let running = runPlatform.get(r.path) { platform = running }  // 이 바퀴가 고른 플랫폼
         let info = BuildInfo(

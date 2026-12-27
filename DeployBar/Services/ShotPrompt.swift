@@ -166,7 +166,7 @@ enum ShotPrompt {
 
         // ── 규격 ─────────────────────────────────────────────────────
         s += "\n## 규격\n"
-        s += platform == .macOS ? Spec.mac : (kind == .shots ? (padOnly ? Spec.padOnlyShots : Spec.iosShots) : Spec.iosVideo)
+        s += platform == .macOS ? Spec.mac : platform == .tvOS ? Spec.tv : (kind == .shots ? (padOnly ? Spec.padOnlyShots : Spec.iosShots) : Spec.iosVideo)
         if platform == .iOS { s += Spec.creative }
 
         // ── 어디에 저장하나 ──────────────────────────────────────────
@@ -211,6 +211,16 @@ enum ShotPrompt {
 
     // ── 단계 ─────────────────────────────────────────────────────────
     private static func shotsSteps(_ a: Assets, platform: Platform, padOnly: Bool) -> String {
+        if platform == .tvOS {
+            return """
+            1. `xcrun simctl list devices available` 에서 Apple TV 를 골라 부팅한다 (`at 1080p` 기기면 크기를 바꿀 필요가 없다).
+            2. `-destination 'platform=tvOS Simulator,id=<UDID>'` 로 빌드해 설치·실행하고, 권한 팝업을 먼저 닫는다.
+            3. 화면마다 `xcrun simctl io <UDID> screenshot <파일>` 로 저장한다. 주요 화면 3~5장.
+               4K 기기로 찍었으면 `sips -z 1080 1920 <파일>` 로 줄인다.
+            4. 각 장을 Read 로 열어 글자가 화면 가장자리에 잘리지 않았는지 확인한다.
+
+            """
+        }
         if platform == .visionOS {
             return """
             1. `xcrun simctl list devices available` 에서 Apple Vision Pro 를 골라 부팅한다.
@@ -252,6 +262,13 @@ enum ShotPrompt {
     }
 
     private static func videoSteps(_ a: Assets, platform: Platform) -> String {
+        if platform == .tvOS {
+            return """
+            1. Apple TV 시뮬레이터에서 `xcrun simctl io <UDID> recordVideo --codec h264 --force demo.mov` 로 녹화한다.
+            2. 핵심 흐름을 2~4초 간격으로 천천히 시연하고, ffmpeg 로 정지 구간을 잘라 15~30초 · 1920×1080 으로 맞춘다.
+
+            """
+        }
         if platform == .visionOS {
             return """
             1. Apple Vision Pro 시뮬레이터에서 `xcrun simctl io <UDID> recordVideo --codec h264 --force demo.mov` 로 녹화한다.
@@ -417,6 +434,13 @@ enum ShotPrompt {
         |---|---|
         | 앱 미리보기 (6.5"/6.9") | 886×1920 · H.264 |
         | 길이 | **15~30초** (넘으면 App Store 가 거절한다) |
+
+        """
+        static let tv = """
+        | 용도 | 크기(가로) |
+        |---|---|
+        | Apple TV 스크린샷 | 1920×1080 (투명 채널 없이) |
+        | 앱 미리보기 | 1920×1080 · 15~30초 |
 
         """
         static let mac = """

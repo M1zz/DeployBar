@@ -88,7 +88,7 @@ enum Nomination {
         s.version = v("version")
         if let raw = v("platform") {
             s.platform = Platform.parse(raw)
-            if s.platform == nil { errors.append("Platform '\(raw)' — ios · macos · visionos") }
+            if s.platform == nil { errors.append("Platform '\(raw)' — \(Platform.envNames)") }
         }
         let k = MarketingDoc.key
         s.description = p.sections.first { k($0.title) == "description" || k($0.title) == "설명" }?.body ?? ""

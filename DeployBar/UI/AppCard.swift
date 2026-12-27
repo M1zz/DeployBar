@@ -408,8 +408,9 @@ struct AppCard: View {
         let replacing = replaceShots.wrappedValue
         // 초록은 '배포 가능', 주황은 '막힘' 의 색이라 여기선 쓰지 않는다 — 스크린샷은 배포를 막지 않는다
         let color: Color = replacing ? (shots.ready ? .indigo : .orange) : (ok ? .secondary : .blue)
-        let order = ["iPhone", "iPad", "Watch", "Mac"]
-        let icons = ["iPhone": "iphone", "iPad": "ipad", "Watch": "applewatch", "Mac": "desktopcomputer"]
+        let order = ShotReport.families
+        let icons = ["iPhone": "iphone", "iPad": "ipad", "Watch": "applewatch", "Mac": "desktopcomputer",
+                     "Vision": "vision.pro", "TV": "appletv"]
         var help: [String] = [ok ? "스크린샷 준비됨 — 배포할 때 이대로 올라갑니다" : "스크린샷 확인 필요"]
         for f in order { if let n = shots.devices[f] { help.append("\(f) \(n)장") } }
         if shots.devices.isEmpty { help.append("규격에 맞는 그림이 없습니다") }

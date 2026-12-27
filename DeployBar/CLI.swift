@@ -60,7 +60,7 @@ enum CLI {
       --deploy <앱> [--bump] [--check] [--no-wait] [--quiet] [--timeout <분>]
                                  배포 버튼과 똑같이 배포 — 떠 있는 DeployBar 가 돌리고 결과를 돌려준다
                                  (끝 코드 0 성공 · 2 미완 · 1 실패 · 3 거절). 폰의 Claude Code 에서 부르는 용도
-      --platform <ios|macos|visionos>
+      --platform <ios|macos|visionos|tvos>
                                  PLATFORM 에 둘 이상 적힌 앱에서 이 명령을 그 플랫폼으로 (--shotplan · --publish · --attach 등)
       --attach <앱>              올라간 빌드를 App Store 버전에 연결
       --pushnotes <앱>           레포 RELEASE_NOTES.md 의 이번 버전 글을 '이 버전의 새로운 기능' 에 올린다
@@ -73,6 +73,7 @@ enum CLI {
       --selftest-lock            '무엇이 배포를 잠그는가' 규칙 검증
       --selftest-version         배포가 버전 번호를 스토어에 맞춰 정하는 규칙 검증
       --selftest-keywords        키워드를 레포 값으로 바꿀지 정하는 비교 규칙 검증
+      --selftest-platform        플랫폼 이름 · 그림과 영상 규격 · 개인정보 본문 칸을 가르는 규칙 검증
       --selftest-a11y            `## 손쉬운 사용` 절을 읽는 규칙 검증 (모르는 기기·키는 줄 번호와 함께 오류)
       --help                     이 안내
     """
@@ -83,7 +84,7 @@ enum CLI {
     static let known: Set<String> = Set<String>([
         "--status", "--pull", "--audit", "--doctor", "--builds", "--prompt", "--template", "--write",
         "--notes", "--reponotes", "--check", "--verbose", "--shots", "--video", "--creative", "--logs",
-        "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords",
+        "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords", "--selftest-platform",
         "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--videos-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
         "--shotplan", "--todo", "--prepare", "--lang", "--storetext",
         "--ready", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
@@ -103,7 +104,7 @@ enum CLI {
     // --platform: PLATFORM 이 둘 이상인 앱에서 이 명령 한 번을 그 플랫폼으로 돌린다
     if let i = args.firstIndex(of: "--platform") {
         guard i + 1 < args.endIndex, let p = Platform.parse(args[i + 1]) else {
-            FileHandle.standardError.write(Data("--platform 은 ios | macos | visionos 중 하나입니다\n".utf8))
+            FileHandle.standardError.write(Data("--platform 은 \(Platform.envNames) 중 하나입니다\n".utf8))
             exit(2)
         }
         AppRepo.runPlatform.cli = p
@@ -261,6 +262,46 @@ enum CLI {
                                            closed: closed, now: now).version
             if got != expect { bad += 1 }
             print("\(got == expect ? "✅" : "❌") \(name) — 로컬 \(local) · 준비 \(editable ?? "없음") · 노트 \(notes ?? "없음") · 나감 \(closed ?? "없음") → \(got) (기대 \(expect))")
+        }
+        print(bad == 0 ? "\n전부 통과" : "\n실패 \(bad)건")
+        exit(bad == 0 ? 0 : 1)
+    }
+    // 플랫폼 규칙 검증: DeployBar --selftest-platform
+    //
+    // 지키려는 것: 한 폴더에 같이 둔 그림이 제 플랫폼 칸에만 가고(3840×2160 은 Vision Pro 와 겹쳐 TV 로 보지 않는다),
+    // 개인정보처리방침의 주소 칸과 본문 칸이 섞이지 않는다.
+    if CommandLine.arguments.contains("--selftest-platform") {
+        var bad = 0
+        func check(_ name: String, _ got: String?, _ expect: String?) {
+            if got != expect { bad += 1 }
+            print("\(got == expect ? "✅" : "❌") \(name) → \(got ?? "없음") (기대 \(expect ?? "없음"))")
+        }
+        for p in Platform.allCases { check("\(p.rawValue) 이름을 되읽음", Platform.parse(p.envName)?.rawValue, p.rawValue) }
+        check("쉼표 목록", Platform.parseList("ios,tvos, macos,visionos").map(\.rawValue).joined(separator: ","), "iOS,tvOS,macOS,visionOS")
+        check("tvOS 업로드 이름", Platform.tvOS.altoolType, "appletvos")
+        check("tvOS 스토어 이름", Platform.tvOS.ascPlatform, "TV_OS")
+        check("tvOS 키 접미사", Platform.tvOS.envName, "tvos")
+        func shot(_ w: Int, _ h: Int, _ p: Platform) -> String? { StorePublish.displayType(w: w, h: h, platform: p) }
+        check("TV 그림 1920×1080", shot(1920, 1080, .tvOS), "APP_APPLE_TV")
+        check("세운 1080×1920 은 TV 가 아님", shot(1080, 1920, .tvOS), nil)
+        check("3840×2160 은 TV 바퀴에서 안 씀", shot(3840, 2160, .tvOS), nil)
+        check("3840×2160 은 Vision Pro", shot(3840, 2160, .visionOS), "APP_APPLE_VISION_PRO")
+        check("TV 그림은 iOS 바퀴에서 안 씀", shot(1920, 1080, .iOS), nil)
+        check("TV 그림은 Mac 바퀴에서 안 씀", shot(1920, 1080, .macOS), nil)
+        check("아이폰 그림은 TV 바퀴에서 안 씀", shot(1242, 2688, .tvOS), nil)
+        check("TV 그림 묶음", StorePublish.deviceFamily("APP_APPLE_TV"), StorePublish.primaryFamily(platform: .tvOS, padOnly: false))
+        func video(_ w: Int, _ h: Int, _ p: Platform) -> String? {
+            StorePublish.previewType(w: w, h: h, platform: p, iphoneShotType: "APP_IPHONE_65")
+        }
+        check("TV 영상 1920×1080", video(1920, 1080, .tvOS), "APPLE_TV")
+        check("아이폰 영상은 TV 바퀴에서 안 씀", video(886, 1920, .tvOS), nil)
+        check("Vision Pro 영상 3840×2160", video(3840, 2160, .visionOS), "APPLE_VISION_PRO")
+        check("아이폰 영상은 Vision Pro 바퀴에서 안 씀", video(886, 1920, .visionOS), nil)
+        check("아이폰 영상은 그대로", video(886, 1920, .iOS), "IPHONE_65")
+        for (title, want) in [("개인정보처리방침 URL", "privacyPolicyUrl"), ("Privacy Policy URL", "privacyPolicyUrl"),
+                              ("개인정보처리방침", "privacyPolicyUrl"), ("개인정보처리방침 본문", "privacyPolicyText"),
+                              ("Apple TV Privacy Policy", "privacyPolicyText")] {
+            check("칸 '\(title)'", "\(StoreMeta.normalizeField(title))", want)
         }
         print(bad == 0 ? "\n전부 통과" : "\n실패 \(bad)건")
         exit(bad == 0 ? 0 : 1)
@@ -686,6 +727,7 @@ enum CLI {
                 row("지원 URL", e.supportUrl, 255)
                 row("마케팅 URL", e.marketingUrl, 255)
                 row("개인정보 URL", e.privacyPolicyUrl, 255)
+                if let t = e.privacyPolicyText { print("   개인정보 본문(Apple TV) \(t.count)자") }
                 for p in StoreMeta.problems(loc, e) { print("   ⚠️  \(p)") }
             }
             if let dir = StorePublish.shotDir(app.path) {
@@ -776,7 +818,7 @@ enum CLI {
         // 카드 뱃지와 같은 판단 — 뱃지가 주황인데 왜인지 모를 때 여기서 본다
         if let rep = StorePublish.shotReport(app.path, platform: platform, locales: r.locales,
                                              padOnly: DeployPrep.padOnly(r, info: info)) {
-            let devices = ["iPhone", "iPad", "Watch", "Mac"].compactMap { f in rep.devices[f].map { "\(f) \($0)장" } }
+            let devices = ShotReport.families.compactMap { f in rep.devices[f].map { "\(f) \($0)장" } }
             print("\n뱃지: \(rep.ready ? "✅ 준비됨" : "⚠️ 확인 필요") · \(devices.joined(separator: " · "))")
             if !rep.hasPrimary { print("   · \(rep.primaryLabel) 그림이 없어 심사 제출이 막힙니다") }
             if !rep.missingLocales.isEmpty {

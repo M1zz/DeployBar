@@ -27,7 +27,7 @@ struct ResolvedApp {
     // 릴리즈노트 게이트 (deploy.env 의 RELEASE_NOTES_GATE): strict 면 '이 버전의 새로운 기능' 이
     // 비어 있는 채로는 배포하지 않는다. 빈 노트로 나간 버전은 되돌릴 수 없어서 기본값이 strict 다.
     var releaseNotesGate: String = "strict"
-    // 플랫폼 지정 (deploy.env 의 PLATFORM=ios|macos|visionos). 자동 판별이 틀릴 때, 또는 둘 이상일 때 적는다.
+    // 플랫폼 지정 (deploy.env 의 PLATFORM=ios|macos|visionos|tvos). 자동 판별이 틀릴 때, 또는 둘 이상일 때 적는다.
     var platformOverride: String?
     /// PLATFORM 에 적힌 순서대로. 둘 이상이면 배포가 플랫폼마다 한 바퀴씩 돌고, 첫 것이 대표다(카드·상태).
     var platforms: [Platform] { Platform.parseList(platformOverride) }
@@ -48,13 +48,14 @@ struct ResolvedApp {
 // 배포 대상 플랫폼 — archive destination·altool 타입·export 산출물이 다르다.
 // 한 앱이 둘 이상이면(deploy.env 의 PLATFORM=ios,visionos) 배포가 플랫폼마다 한 바퀴씩 돈다 (Store+Deploy).
 enum Platform: String, CaseIterable {
-    case iOS, macOS, visionOS
+    case iOS, macOS, visionOS, tvOS
     /// 좁은 자리에서 글자 대신 쓰는 그림 (SF Symbols)
     var symbol: String {
         switch self {
         case .iOS: return "iphone"
         case .macOS: return "macbook"
         case .visionOS: return "vision.pro"
+        case .tvOS: return "appletv"
         }
     }
     var destination: String {
@@ -62,6 +63,7 @@ enum Platform: String, CaseIterable {
         case .iOS: return "generic/platform=iOS"
         case .macOS: return "generic/platform=macOS"
         case .visionOS: return "generic/platform=visionOS"
+        case .tvOS: return "generic/platform=tvOS"
         }
     }
     var altoolType: String {                                      // xcrun altool -t
@@ -69,6 +71,7 @@ enum Platform: String, CaseIterable {
         case .iOS: return "ios"
         case .macOS: return "macos"
         case .visionOS: return "visionos"
+        case .tvOS: return "appletvos"
         }
     }
     var exportExt: String { self == .macOS ? "pkg" : "ipa" }      // export 산출물 확장자
@@ -78,18 +81,22 @@ enum Platform: String, CaseIterable {
         case .iOS: return "IOS"
         case .macOS: return "MAC_OS"
         case .visionOS: return "VISION_OS"
+        case .tvOS: return "TV_OS"
         }
     }
     /// 빌드 목록을 이 플랫폼 것으로만 좁히는 조건 (/v1/builds 의 쿼리 한 조각)
     var buildFilter: String { "filter[preReleaseVersion.platform]=\(ascPlatform)" }
     /// deploy.env 의 PLATFORM 에 적는 이름
-    var envName: String { altoolType }
+    var envName: String { rawValue.lowercased() }
+    /// 안내문에 나열하는 이름들 ("ios | macos | visionos | tvos") — 플랫폼이 늘어도 안내가 뒤처지지 않는다
+    static var envNames: String { allCases.map(\.envName).joined(separator: " | ") }
 
     static func parse(_ s: String) -> Platform? {
         switch s.trimmingCharacters(in: .whitespaces).lowercased() {
         case "ios", "iphoneos": return .iOS
         case "macos", "mac", "osx": return .macOS
         case "visionos", "xros", "vision": return .visionOS
+        case "tvos", "appletvos", "appletv": return .tvOS
         default: return nil
         }
     }
@@ -127,7 +134,9 @@ enum DeployState: String, Codable {
 /// 스토어에 올릴 그림이 제대로 준비됐나 — 카드 뱃지가 쓴다.
 /// 업로드(`StorePublish.group`)와 같은 판별을 쓰므로, 여기서 잡힌 장수가 곧 올라갈 장수다.
 struct ShotReport: Codable, Equatable {
-    /// 기기 묶음(iPhone·iPad·Watch·Mac) → 한 언어에 올라가는 장수(언어 중 가장 많은 쪽)
+    /// 화면에 적는 순서
+    static let families = ["iPhone", "iPad", "Watch", "Mac", "Vision", "TV"]
+    /// 기기 묶음(iPhone·iPad·Watch·Mac·Vision·TV) → 한 언어에 올라가는 장수(언어 중 가장 많은 쪽)
     var devices: [String: Int] = [:]
     /// deploy.env 의 LOCALES 중 그림이 한 장도 없는 언어
     var missingLocales: [String] = []
@@ -143,6 +152,7 @@ struct ShotReport: Codable, Equatable {
         case "iPad": return "아이패드"
         case "Mac": return "Mac"
         case "Vision": return "Vision Pro"
+        case "TV": return "Apple TV"
         default: return "아이폰"
         }
     }

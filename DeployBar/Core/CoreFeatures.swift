@@ -167,9 +167,13 @@ enum CoreFeatures {
 
     /// 테스트를 돌릴 곳. 시뮬레이터는 가장 최신 런타임의 기기로 고른다 (구버전 런타임 기기는 destination 을 못 찾는다).
     static func testDestination(_ platform: Platform) -> String? {
-        if platform == .macOS { return "platform=macOS" }
-        let (runtime, device, simulator) = platform == .visionOS
-            ? ("xrOS", "Vision", "visionOS Simulator") : ("iOS", "iPhone", "iOS Simulator")
+        let (runtime, device, simulator): (String, String, String)
+        switch platform {
+        case .macOS: return "platform=macOS"
+        case .visionOS: (runtime, device, simulator) = ("xrOS", "Vision", "visionOS Simulator")
+        case .tvOS: (runtime, device, simulator) = ("tvOS", "Apple TV", "tvOS Simulator")
+        case .iOS: (runtime, device, simulator) = ("iOS", "iPhone", "iOS Simulator")
+        }
         guard let out = try? Shell.capture("/usr/bin/xcrun", ["simctl", "list", "devices", "available", "--json"], timeout: 30),
               let json = try? JSONSerialization.jsonObject(with: Data(out.utf8)) as? [String: Any],
               let runtimes = json["devices"] as? [String: [[String: Any]]] else { return nil }

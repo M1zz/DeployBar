@@ -126,12 +126,12 @@ open DeployBar.xcodeproj      # Xcode 에서 열고 ⌘R 로 실행
 # 필수: archive 할 scheme
 SCHEME=Rereminder
 
-# 플랫폼 (ios | macos | visionos). 자동 판별이 맞으면 지워도 된다.
+# 플랫폼 (ios | macos | visionos | tvos). 자동 판별이 맞으면 지워도 된다.
 # 멀티플랫폼 타겟은 SDKROOT 만으로 구분되지 않아 명시해 두는 편이 안전하다.
 # 둘 이상이면 쉼표로 (PLATFORM=ios,visionos): 배포가 플랫폼마다 한 바퀴씩 돈다 — 같은 버전으로
 # archive·업로드·빌드 연결·스크린샷·심사 제출을 따로 한다. 첫 것이 카드에 보이는 대표 플랫폼이다.
 # 스크린샷은 한 폴더(docs/screenshots/<언어>/)에 같이 둔다. 크기로 가르므로 visionOS 그림은
-# 3840×2160(시뮬레이터 캡처 그대로) 이면 된다. 명령줄에서 한 플랫폼만 보려면 --platform visionos.
+# 3840×2160(시뮬레이터 캡처 그대로), Apple TV 그림은 1920×1080 이면 된다. 명령줄에서 한 플랫폼만 보려면 --platform visionos.
 # 플랫폼마다 스킴 · 검사가 따로면(아이폰 앱 + 맥 앱 타깃) 그 바퀴에서만 쓰는 값을 `키_플랫폼` 으로 적는다:
 #   SCHEME_MACOS=WeekBlocks · PREDEPLOY_SCRIPT_MACOS=macOS/scripts/predeploy.sh
 #   스토어 글(설명 · 키워드)도 플랫폼마다 다르면 STORE_META_MACOS=Mac/APPSTORE.md — 그 바퀴에서만 그 파일이 먼저다.
@@ -353,6 +353,9 @@ https://...
 
 ### 개인정보처리방침 URL
 https://...
+
+### 개인정보처리방침 본문   ← Apple TV 로도 내는 앱만. TV 에는 브라우저가 없어 애플이 글을 요구한다
+...본문...
 
 ## 연령 등급
 해당 없음               ← 이렇게 적어 둔 앱만 설문을 '전부 해당 없음' 으로 신고한다

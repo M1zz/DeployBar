@@ -89,13 +89,23 @@ extension StorePublish {
     /// (스크린샷이 6.5" 칸에 있는데 영상만 6.9" 칸에 있으면 6.5" 페이지에 영상이 안 보인다).
     static func previewType(w: Int, h: Int, platform: Platform, iphoneShotType: String?) -> String? {
         let (a, b) = (min(w, h), max(w, h))
-        if platform == .macOS { return (a, b) == (1080, 1920) ? "DESKTOP" : nil }
+        switch platform {
+        case .macOS: return (a, b) == (1080, 1920) ? "DESKTOP" : nil
+        case .tvOS: return (w, h) == (1920, 1080) ? "APPLE_TV" : nil
+        case .visionOS: return (w, h) == (3840, 2160) ? "APPLE_VISION_PRO" : nil
+        case .iOS: break
+        }
         switch (a, b) {
         case (886, 1920): return iphoneShotType == "APP_IPHONE_67" ? "IPHONE_67" : "IPHONE_65"
         case (1080, 1920): return "IPHONE_55"
         case (1200, 1600), (900, 1200): return "IPAD_PRO_3GEN_129"
         default: return nil
         }
+    }
+
+    /// 이 플랫폼 규격은 아니지만 다른 플랫폼 규격인 영상 — 한 폴더에 같이 두므로 그 바퀴에 맡기고 조용히 넘긴다
+    private static func fitsOtherPlatform(_ v: VideoInfo, than platform: Platform) -> Bool {
+        Platform.allCases.contains { $0 != platform && previewType(w: v.width, h: v.height, platform: $0, iphoneShotType: nil) != nil }
     }
 
     static func previewTypeLabel(_ t: String) -> String {
@@ -105,6 +115,8 @@ extension StorePublish {
         case "IPHONE_55": return "iPhone 5.5\""
         case "IPAD_PRO_3GEN_129": return "iPad 13\""
         case "DESKTOP": return "Mac"
+        case "APPLE_TV": return "Apple TV"
+        case "APPLE_VISION_PRO": return "Apple Vision Pro"
         default: return t
         }
     }
@@ -170,6 +182,8 @@ extension StorePublish {
                     report.warnings.append("\(lang) \(f.lastPathComponent) 는 올리지 않았습니다: \(why)"); continue
                 }
                 guard let type = previewType(w: v.width, h: v.height, platform: platform, iphoneShotType: shotType) else {
+                    // 다른 플랫폼의 영상이면 그 바퀴가 올린다 (스크린샷과 같은 규칙)
+                    if fitsOtherPlatform(v, than: platform) { continue }
                     report.warnings.append("\(lang) \(f.lastPathComponent) 의 크기 \(v.width)x\(v.height) 는 미리보기 규격이 아닙니다 (아이폰 886x1920)")
                     continue
                 }
@@ -279,8 +293,9 @@ extension StorePublish {
                 guard let v = await videoInfo(f) else {
                     rows.append(PreviewRow(locale: loc, file: f, type: nil, problem: "영상으로 읽지 못함")); continue
                 }
-                rows.append(PreviewRow(locale: loc, file: f,
-                                       type: previewType(w: v.width, h: v.height, platform: platform, iphoneShotType: shotType),
+                let type = previewType(w: v.width, h: v.height, platform: platform, iphoneShotType: shotType)
+                if type == nil, fitsOtherPlatform(v, than: platform) { continue }
+                rows.append(PreviewRow(locale: loc, file: f, type: type,
                                        problem: previewProblem(v)))
             }
         }
