@@ -54,7 +54,8 @@ extension Store {
                       into job: Job,
                       batch: (index: Int, total: Int, name: String)? = nil,
                       deferStore: Bool = false,
-                      platform: Platform? = nil) async -> DeployOutcome {
+                      platform: Platform? = nil,
+                      onUploaded: (() -> Void)? = nil) async -> DeployOutcome {
         job.resetProgress(app: app.name, batch: batch)
         Self.enterPlatform(app, platform)
         defer { Self.leavePlatform(app, platform) }
@@ -65,7 +66,13 @@ extension Store {
         let stream = AsyncStream<String> { cont = $0 }
         let c = cont!
         let onLog: @Sendable (String) -> Void = { c.yield($0) }
-        let consumer = Task { for await line in stream { job.lines.append(line) } }
+        // 맥을 쓰는 일은 업로드에서 끝난다 — 그 줄이 지나가는 순간을 알려 준다 (뒤는 스토어 글 · 그림, 네트워크뿐)
+        let consumer = Task {
+            for await line in stream {
+                job.lines.append(line)
+                if line.contains("] 업로드 완료 — v") { onUploaded?() }
+            }
+        }
 
         // 단계 보고도 로그와 같은 방식으로 순서를 지켜 흘린다.
         // Task { @MainActor } 를 이벤트마다 띄우면 순서가 뒤집혀 칸이 거꾸로 켜진다.
@@ -244,6 +251,14 @@ extension Store {
             var uploaded: [(version: String, build: Int, progress: DeployProgress?, platform: Platform?)] = []
             let label = { (p: Platform) in "\(app.name) · \(p.rawValue)" }
             job.queue = rounds.count > 1 ? rounds.compactMap { $0.map { .init(label: label($0)) } } : []
+            // 맥을 쓰는 일이 끝나면 자리를 비운다: 마지막 플랫폼이 애플에 올라간 순간.
+            // 그 뒤(스토어 글 · 그림 · 태그 · 애플 처리 · 심사 제출)는 네트워크뿐이라 다음 앱의 빌드와 겹쳐도 된다.
+            let park = { [weak self] in
+                guard let self, !job.parked else { return }
+                self.finishing[app.path] = job
+                job.lines.append("🎫 \(app.name) 올리기 끝 — 스토어 글 · 애플 처리 · 심사 제출은 뒤에서 이어 갑니다. 다음 배포를 받습니다")
+                job.parked = true
+            }
             for (i, p) in rounds.enumerated() {
                 if let p {
                     job.lines.append("")
@@ -252,7 +267,8 @@ extension Store {
                 }
                 outcome = await runOneDeploy(app, lane: lane, versionBump: i == 0 ? versionBump : nil, into: job,
                                              batch: p.map { (i + 1, rounds.count, label($0)) },
-                                             deferStore: lane == .appstore, platform: p)
+                                             deferStore: lane == .appstore, platform: p,
+                                             onUploaded: lane == .appstore && i == rounds.count - 1 ? park : nil)
                 if case .success(let v, let b, _) = outcome, lane == .appstore {
                     uploaded.append((v, b, job.progress, p))
                     if let p { job.setQueue(label(p), .uploaded, "업로드 끝 · 애플 처리 기다림") }
@@ -266,10 +282,7 @@ extension Store {
             // 여기부터는 맥을 쓰지 않는다 — 자리를 비우고 뒤에서 이어 간다.
             // 올린 것은 뒤 플랫폼이 실패했어도 심사까지 민다 (예전에도 앞 플랫폼은 먼저 나갔다).
             if !uploaded.isEmpty {
-                finishing[app.path] = job
-                job.lines.append("")
-                job.lines.append("🎫 \(app.name) 올리기 끝 — 애플 처리 · 심사 제출은 뒤에서 이어 갑니다. 다음 배포를 받습니다")
-                job.parked = true
+                park()   // 뒤 플랫폼이 올리기 전에 멈췄으면 여기서 비운다
                 var notes: [String] = []
                 var unfinished: [String] = []
                 for u in uploaded {
@@ -309,8 +322,9 @@ extension Store {
             job.running = false
             finishing[app.path] = nil
             onFinish?(job)
-            // 그사이 다른 배포가 돌고 있으면 그 앱 하나만 다시 본다 — 전체를 훑으면 도는 배포를 건드린다
-            if busy { await refreshApp(app.path, fresh: true, pull: false) } else { await refresh(fresh: true) }
+            // 낸 앱 하나만 다시 본다. 예전엔 68개 앱 전체를 새로 훑었는데, 그게 3분을 넘기면
+            // 줄 서 있던 다음 배포 요청이 답을 못 받고 "응답 없음" 으로 떨어졌다 (연속 배포가 한 건마다 끊겼다).
+            await refreshApp(app.path, fresh: true, pull: false)
             if let prompt = shotPromptReady[app.path] {
                 Clipboard.copy(prompt)
                 fixResult[app.path] = "📸 스크린샷 지시문을 복사했습니다 — Claude Code 에 붙여넣으세요"

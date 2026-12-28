@@ -40,7 +40,7 @@ enum RemoteCLI {
         // 옛 습관(--bump patch)도 같은 뜻으로 받는다.
         if a.contains("--bump") { req["bump"] = "next" }
         // 받기 전에 그 앱만 다시 조회하므로(xcodebuild·ASC) 넉넉히 기다린다
-        guard let first = ask(req, until: ["accepted", "rejected"], timeout: 180, keepListening: true) else {
+        guard let first = ask(req, until: ["accepted", "rejected"], timeout: 600, keepListening: true) else {
             print("❌ 응답 없음 — DeployBar 가 바쁘거나 이 기능이 없는 옛 빌드일 수 있습니다"); exit(1)
         }
         if first["kind"] == "rejected" { print("⛔️ \(first["message"] ?? "")"); exit(3) }
