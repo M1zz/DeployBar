@@ -225,6 +225,24 @@ enum GitInfo {
         }
     }
 
+    /// 버전 · 빌드 번호 줄만 바꾼 커밋인가. xcconfig 없이 project.pbxproj 에 번호를 두는 앱은
+    /// 배포가 번호를 올릴 때마다 이 커밋이 생긴다 — 앱이 하는 일은 그대로다.
+    static func onlyVersionNumbers(_ dir: String, _ sha: String, _ spec: [String]) -> Bool {
+        onlyVersionNumbers(diff: git(dir, ["show", "--unified=0", "--format=", sha] + spec))
+    }
+    static func onlyVersionNumbers(diff: String) -> Bool {
+        // 파일을 더하고 빼거나 이름 · 권한을 바꾼 것, 그림 같은 이진 파일은 줄로 보이지 않는다
+        let hidden = ["Binary files", "GIT binary", "new file", "deleted file", "rename ", "copy ", "old mode", "new mode"]
+        let lines = diff.split(separator: "\n")
+        if lines.contains(where: { l in hidden.contains { l.hasPrefix($0) } }) { return false }
+        let changed = lines.filter {
+            ($0.hasPrefix("+") || $0.hasPrefix("-")) && !$0.hasPrefix("+++ ") && !$0.hasPrefix("--- ")
+        }
+        return !changed.isEmpty && changed.allSatisfy {
+            $0.range(of: #"^[+-]\s*(MARKETING_VERSION|CURRENT_PROJECT_VERSION)\s*=\s*[0-9.]+;$"#, options: .regularExpression) != nil
+        }
+    }
+
     /// 앱 바이너리에 들어가지 않는 파일. 이것만 바꾼 커밋은 '올릴 변경' 이 아니다 —
     /// 스토어 문구·릴리즈노트·스크린샷을 고친 커밋 하나로 출시된 앱이 '배포 가능' 이 되면 안 된다.
     /// (문구·그림은 배포 없이 [스토어 올리기] 로 올라간다)

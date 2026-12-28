@@ -92,6 +92,12 @@ extension Store {
                 for f in res.failed { job.lines.append("   ⚠️ \(f)") }
                 unlisted = declared.filter { want in !target.localeCodes.contains { StorePublish.covers($0, want) } }
             }
+            // 첫 출시에는 '이 버전의 새로운 기능' 칸이 없다 — 번역해 올려도 애플이 409 로 거절한다.
+            // 언어 페이지는 위에서 이미 만들었다 (스토어 글과 그림이 그 페이지에 들어간다).
+            if target.firstRelease {
+                job.lines.append("📝 릴리즈노트: 첫 출시라 '이 버전의 새로운 기능' 칸이 없습니다 — 번역 · 올리기 건너뜀")
+                return "첫 출시 — 스토어에 그 칸이 없습니다"
+            }
             let codes = target.localeCodes
             job.lines.append("📝 릴리즈노트 자동 반영\(when.isEmpty ? "" : " (\(when))") · v\(target.versionString) — 이 앱 언어 \(codes.count)개: \(codes.joined(separator: ", "))")
             if !unlisted.isEmpty {
