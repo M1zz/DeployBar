@@ -66,11 +66,13 @@ extension Store {
         let stream = AsyncStream<String> { cont = $0 }
         let c = cont!
         let onLog: @Sendable (String) -> Void = { c.yield($0) }
-        // 맥을 쓰는 일은 업로드에서 끝난다 — 그 줄이 지나가는 순간을 알려 준다 (뒤는 스토어 글 · 그림, 네트워크뿐)
+        // 맥을 쓰는 일은 아카이브 · 내보내기에서 끝난다 — 업로드가 시작되는 줄이 지나가는 순간을 알려 준다.
+        // 업로드는 앱당 3분쯤 걸리는 네트워크 일이라(줄을 쥔 시간의 절반 이상) 다음 앱의 시험 · 빌드와 겹쳐도 된다.
+        // 산출물은 앱 레포의 build/ 아래라 서로 덮어쓰지 않는다.
         let consumer = Task {
             for await line in stream {
                 job.lines.append(line)
-                if line.contains("] 업로드 완료 — v") { onUploaded?() }
+                if line.contains("altool --upload-app") { onUploaded?() }
             }
         }
 
@@ -251,12 +253,12 @@ extension Store {
             var uploaded: [(version: String, build: Int, progress: DeployProgress?, platform: Platform?)] = []
             let label = { (p: Platform) in "\(app.name) · \(p.rawValue)" }
             job.queue = rounds.count > 1 ? rounds.compactMap { $0.map { .init(label: label($0)) } } : []
-            // 맥을 쓰는 일이 끝나면 자리를 비운다: 마지막 플랫폼이 애플에 올라간 순간.
-            // 그 뒤(스토어 글 · 그림 · 태그 · 애플 처리 · 심사 제출)는 네트워크뿐이라 다음 앱의 빌드와 겹쳐도 된다.
+            // 맥을 쓰는 일이 끝나면 자리를 비운다: 마지막 플랫폼의 업로드가 시작된 순간.
+            // 그 뒤(업로드 · 스토어 글 · 그림 · 태그 · 애플 처리 · 심사 제출)는 네트워크뿐이라 다음 앱의 빌드와 겹쳐도 된다.
             let park = { [weak self] in
                 guard let self, !job.parked else { return }
                 self.finishing[app.path] = job
-                job.lines.append("🎫 \(app.name) 올리기 끝 — 스토어 글 · 애플 처리 · 심사 제출은 뒤에서 이어 갑니다. 다음 배포를 받습니다")
+                job.lines.append("🎫 \(app.name) 빌드 끝 — 업로드 · 스토어 글 · 애플 처리 · 심사 제출은 뒤에서 이어 갑니다. 다음 배포를 받습니다")
                 job.parked = true
             }
             for (i, p) in rounds.enumerated() {
