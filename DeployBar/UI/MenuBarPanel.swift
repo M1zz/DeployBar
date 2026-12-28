@@ -23,7 +23,7 @@ struct MenuBarPanel: View {
     private var ready: [AppStatus] { store.statuses.filter { $0.deployable } }
     private var blocked: [AppStatus] { store.statuses.filter(AppFilter.blocked.matches) }
     private var reviewing: [AppStatus] { store.statuses.filter(\.inReview) }
-    private var busy: Bool { store.job?.running == true }
+    private var busy: Bool { store.busy }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

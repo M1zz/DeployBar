@@ -37,7 +37,7 @@ extension Store {
         let id = info["id"] ?? ""
         switch info["kind"] {
         case "ping":
-            replyRemote(id, "pong", job?.running == true ? "배포 중: \(job!.title)" : "")
+            replyRemote(id, "pong", busy ? "배포 중: \(job!.title)" : "")
         case "ready":
             // --pull: 원격부터 받아 온 뒤 답한다. 다른 조회가 돌고 있으면 그게 끝나길 기다렸다가 한 번 더 —
             // 그 조회는 받아오기를 안 했을 수 있다(15분 자동 조회는 fetch 만 한다).
@@ -68,7 +68,10 @@ extension Store {
         if pulled { out = (got.isEmpty ? ["받아올 새 커밋 없음"] : ["최신 코드 받음 \(got.count)개"] + got) + [""] + out }
         if !review.isEmpty { out += ["", "심사 중 \(review.count)개"] + review }
         if !blocked.isEmpty { out += ["", "변경은 있지만 막힘 \(blocked.count)개"] + blocked }
-        if job?.running == true { out += ["", "⏳ 지금 배포 중: \(job!.title)"] }
+        if busy { out += ["", "⏳ 지금 배포 중: \(job!.title)"] }
+        if !finishing.isEmpty {
+            out += ["", "🍎 애플 처리를 기다리는 중 \(finishing.count)개 — \(finishing.values.map(\.title).sorted().joined(separator: ", "))"]
+        }
         return out.joined(separator: "\n")
     }
 
@@ -85,8 +88,11 @@ extension Store {
                 : "'\(want)' 앱을 찾지 못했습니다 — `--ready` 로 목록을 보세요"
             return replyRemote(id, "rejected", msg)
         }
-        if job?.running == true {
+        if busy {
             return replyRemote(id, "rejected", "다른 작업이 도는 중입니다: \(job!.title) — 끝난 뒤 다시")
+        }
+        if finishing[app.path] != nil {
+            return replyRemote(id, "rejected", "\(app.name) 은 앞 배포의 심사 제출을 마무리하는 중입니다 — 끝난 뒤 다시")
         }
         let lane = Deployer.Lane(rawValue: info["lane"] ?? "") ?? .appstore
         let bump: Deployer.VersionBump? = info["bump"] == nil ? nil : .next
@@ -119,8 +125,11 @@ extension Store {
             return replyRemote(id, "rejected", "\(app.name) 상태를 읽지 못했습니다")
         }
         // 위에서 기다리는 사이 다른 요청이 먼저 시작했을 수 있다 — 같은 앱 배포 두 개가 겹쳐 돌았다(2026-12-26)
-        if job?.running == true {
+        if busy {
             return replyRemote(id, "rejected", "다른 작업이 도는 중입니다: \(job!.title) — 끝난 뒤 다시")
+        }
+        if finishing[app.path] != nil {
+            return replyRemote(id, "rejected", "\(app.name) 은 앞 배포의 심사 제출을 마무리하는 중입니다 — 끝난 뒤 다시")
         }
         if lane == .appstore {
             if st.inReview {

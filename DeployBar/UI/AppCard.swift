@@ -454,7 +454,7 @@ struct AppCard: View {
         .background(Capsule().fill(replacing ? color : color.opacity(0.12)))
         }
         .buttonStyle(.plain)
-        .disabled(store.job?.running == true)
+        .disabled(store.busy)
         .help(help.joined(separator: "\n"))
     }
 
@@ -568,7 +568,7 @@ struct AppCard: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.regular)
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
                 .help("v\(cur) → v\(Deployer.nextVersion(after: cur)) 로 새 번호를 열어 다시 배포할 수 있게 합니다")
             } else if !canDeploy {
                 // 못 누르는 버튼은 이유를 말하지 않는다 — '왜 잠겼는지' 를 여는 버튼으로 바꾼다
@@ -608,7 +608,7 @@ struct AppCard: View {
                 }
                 .controlSize(.regular)
                 .fixedSize()
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
             }
         }
     }
@@ -646,7 +646,7 @@ struct AppCard: View {
             } label: {
                 Label("이 앱만 새로고침", systemImage: "arrow.clockwise")
             }
-            .disabled(refreshing || store.loading || store.job?.running == true)
+            .disabled(refreshing || store.loading || store.busy)
             Divider()
 
             // 잠김에도 탈출구를 둔다. 심사 취소(되돌릴 수 없는 손실)에는 길을 열어 두면서
@@ -662,7 +662,7 @@ struct AppCard: View {
                         openLog(); store.startDeploy(app, lane: .appstore, versionBump: nil)
                     }
                 }
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
                 Divider()
             }
             if inReview, let app = store.app(named: status.path) {
@@ -673,12 +673,12 @@ struct AppCard: View {
                         openLog(); store.startDeploy(app, lane: .appstore, versionBump: nil)
                     }
                 }
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
                 Divider()
             }
             if let app = store.app(named: status.path), let cur = status.localVersion {
                 Button("새 번호 열기  ·  v\(cur) → v\(Deployer.nextVersion(after: cur))") { Task { await store.bumpVersion(app) } }
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
                 Divider()
             }
             // 스토어 페이지 쪽 — 업로드가 끝난 뒤의 일들. 여태 웹에서 하던 것들이다.
@@ -687,7 +687,7 @@ struct AppCard: View {
                     Button("스토어 문구 자동 작성  ·  모든 언어") {
                         openLog(); store.autoWriteStore(app)
                     }
-                    .disabled(!AIWriter.available || store.job?.running == true)
+                    .disabled(!AIWriter.available || store.busy)
                     .help("빈 이름·부제·키워드·프로모션 텍스트·설명과 이번 버전 릴리즈노트를 AI 가 언어마다 써서 APPSTORE.md · RELEASE_NOTES.md 에 채우고 커밋합니다. 이미 있는 글은 건드리지 않습니다.")
                     Divider()
                     Button("스토어에 올리기  ·  문구 + 스크린샷") {
@@ -719,7 +719,7 @@ struct AppCard: View {
                         }
                     }
                 }
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
                 Divider()
             }
             if let app = store.app(named: status.path) {

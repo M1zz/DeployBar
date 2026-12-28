@@ -54,7 +54,8 @@ extension Store {
                       into job: Job,
                       batch: (index: Int, total: Int, name: String)? = nil,
                       deferStore: Bool = false,
-                      platform: Platform? = nil) async -> DeployOutcome {
+                      platform: Platform? = nil,
+                      onUploaded: (() -> Void)? = nil) async -> DeployOutcome {
         job.resetProgress(app: app.name, batch: batch)
         Self.enterPlatform(app, platform)
         defer { Self.leavePlatform(app, platform) }
@@ -65,7 +66,13 @@ extension Store {
         let stream = AsyncStream<String> { cont = $0 }
         let c = cont!
         let onLog: @Sendable (String) -> Void = { c.yield($0) }
-        let consumer = Task { for await line in stream { job.lines.append(line) } }
+        // 맥을 쓰는 일은 업로드에서 끝난다 — 그 줄이 지나가는 순간을 알려 준다 (뒤는 스토어 글 · 그림, 네트워크뿐)
+        let consumer = Task {
+            for await line in stream {
+                job.lines.append(line)
+                if line.contains("] 업로드 완료 — v") { onUploaded?() }
+            }
+        }
 
         // 단계 보고도 로그와 같은 방식으로 순서를 지켜 흘린다.
         // Task { @MainActor } 를 이벤트마다 띄우면 순서가 뒤집혀 칸이 거꾸로 켜진다.
@@ -226,18 +233,32 @@ extension Store {
     // 개별 배포 (원 버튼: 빌드→업로드→언어별 릴리즈노트까지 자동)
     // versionBump nil = 안 나간 번호가 있으면 그대로, .next = 새 번호(연도.주.회차)로 배포
     /// onFinish: 끝나고 판정이 정해진 뒤 한 번 (명령줄 배포가 결과를 돌려받는 자리 — Store+Remote)
+    /// 앱 하나 배포. 맥을 쓰는 앞부분(시험 · 빌드 · 올리기)이 끝나면 `job` 자리를 비워 다음 배포를 받고,
+    /// 애플 처리 → 빌드 연결 → 심사 제출은 같은 Job 에 이어 쓰면서 뒤에서 끝낸다.
+    /// 예전엔 애플을 기다리는 5~20분 동안 다음 앱이 시작하지 못했다 — 앱이 많으면 그 시간이 전부였다.
     func startDeploy(_ app: ManagedApp, lane: Deployer.Lane, versionBump: Deployer.VersionBump? = nil,
                      only: Platform? = nil, onFinish: ((Job) -> Void)? = nil) {
+        // 같은 앱은 겹치지 않는다 — 마무리가 그 앱의 플랫폼 지정(runPlatform)을 쥐고 있다
+        if finishing[app.path] != nil {
+            fixResult[app.path] = "⏳ 앞 배포의 심사 제출을 마무리하는 중입니다 — 끝난 뒤 다시"
+            return
+        }
         let job = Job(title: "\(laneLabel(lane)) · \(app.name)")
         self.job = job
         Task {
-            // PLATFORM 이 둘 이상이면 플랫폼마다 한 바퀴 (iOS → visionOS). 버전은 첫 바퀴가 정하고 뒤 바퀴는 따른다.
-            // `only` 가 있으면 그 플랫폼 한 바퀴만(명령줄 --platform)
             let rounds = only.map { [$0] } ?? Self.rounds(app)
             var outcome: DeployOutcome = .failure("시작하지 못했습니다")
-            var storeNotes: [String] = []
+            var uploaded: [(version: String, build: Int, progress: DeployProgress?, platform: Platform?)] = []
             let label = { (p: Platform) in "\(app.name) · \(p.rawValue)" }
             job.queue = rounds.count > 1 ? rounds.compactMap { $0.map { .init(label: label($0)) } } : []
+            // 맥을 쓰는 일이 끝나면 자리를 비운다: 마지막 플랫폼이 애플에 올라간 순간.
+            // 그 뒤(스토어 글 · 그림 · 태그 · 애플 처리 · 심사 제출)는 네트워크뿐이라 다음 앱의 빌드와 겹쳐도 된다.
+            let park = { [weak self] in
+                guard let self, !job.parked else { return }
+                self.finishing[app.path] = job
+                job.lines.append("🎫 \(app.name) 올리기 끝 — 스토어 글 · 애플 처리 · 심사 제출은 뒤에서 이어 갑니다. 다음 배포를 받습니다")
+                job.parked = true
+            }
             for (i, p) in rounds.enumerated() {
                 if let p {
                     job.lines.append("")
@@ -246,17 +267,45 @@ extension Store {
                 }
                 outcome = await runOneDeploy(app, lane: lane, versionBump: i == 0 ? versionBump : nil, into: job,
                                              batch: p.map { (i + 1, rounds.count, label($0)) },
-                                             platform: p)
-                if let p { job.setQueue(label(p), outcome.queueState, outcome.queueNote) }
-                if case .success(_, _, let note) = outcome, let p, let note { storeNotes.append("\(p.rawValue) \(note)") }
+                                             deferStore: lane == .appstore, platform: p,
+                                             onUploaded: lane == .appstore && i == rounds.count - 1 ? park : nil)
+                if case .success(let v, let b, _) = outcome, lane == .appstore {
+                    uploaded.append((v, b, job.progress, p))
+                    if let p { job.setQueue(label(p), .uploaded, "업로드 끝 · 애플 처리 기다림") }
+                } else if let p {
+                    job.setQueue(label(p), outcome.queueState, outcome.queueNote)
+                }
                 if case .failure = outcome { break }
                 if case .incomplete = outcome { break }
             }
-            if storeNotes.count > 1, case .success(let v, let b, _) = outcome {
-                outcome = .success(version: v, build: b, store: storeNotes.joined(separator: " · "))
+
+            // 여기부터는 맥을 쓰지 않는다 — 자리를 비우고 뒤에서 이어 간다.
+            // 올린 것은 뒤 플랫폼이 실패했어도 심사까지 민다 (예전에도 앞 플랫폼은 먼저 나갔다).
+            if !uploaded.isEmpty {
+                park()   // 뒤 플랫폼이 올리기 전에 멈췄으면 여기서 비운다
+                var notes: [String] = []
+                var unfinished: [String] = []
+                for u in uploaded {
+                    job.progress = u.progress
+                    if let p = u.platform {
+                        job.lines.append("")
+                        job.lines.append("━━━━━━ \(label(p)) · 스토어 ━━━━━━")
+                        job.setQueue(label(p), .running, "심사 제출 중")
+                    }
+                    let fin = await finishOnStore(app, version: u.version, build: u.build, into: job, platform: u.platform)
+                    let who = u.platform.map { "\($0.rawValue) " } ?? ""
+                    notes.append(who + fin.summary)
+                    if let why = fin.unfinished { unfinished.append(who + why) }
+                    if let p = u.platform {
+                        job.setQueue(label(p), fin.unfinished == nil ? .done : .incomplete, fin.unfinished ?? fin.summary)
+                    }
+                }
+                if case .success = outcome, let last = uploaded.last {
+                    outcome = unfinished.isEmpty
+                        ? .success(version: last.version, build: last.build, store: notes.joined(separator: " · "))
+                        : .incomplete(version: last.version, build: last.build, reason: unfinished.joined(separator: " · "))
+                }
             }
-            // 로그 맨 끝에 한 줄로 판정한다 — 수백 줄을 거슬러 올라가지 않아도 되게.
-            // '업로드 완료' 와 '스토어에 냈다' 를 섞지 않는다.
             switch outcome {
             case .success(let v, let b, let store):
                 job.verdict = .success(store ?? (lane == .check ? "점검 통과 — 올리지는 않았습니다"
@@ -271,9 +320,11 @@ extension Store {
                 job.lines.append("🏁 결과: \(v.line)")
             }
             job.running = false
+            finishing[app.path] = nil
             onFinish?(job)
-            await refresh(fresh: true)
-            // 앱 하나만 배포했을 때만 클립보드로 — 전체 배포에서 31번 덮어쓰면 아무 뜻도 없다
+            // 낸 앱 하나만 다시 본다. 예전엔 68개 앱 전체를 새로 훑었는데, 그게 3분을 넘기면
+            // 줄 서 있던 다음 배포 요청이 답을 못 받고 "응답 없음" 으로 떨어졌다 (연속 배포가 한 건마다 끊겼다).
+            await refreshApp(app.path, fresh: true, pull: false)
             if let prompt = shotPromptReady[app.path] {
                 Clipboard.copy(prompt)
                 fixResult[app.path] = "📸 스크린샷 지시문을 복사했습니다 — Claude Code 에 붙여넣으세요"
@@ -293,12 +344,12 @@ extension Store {
         }
     }
 
-    // 전체 배포 — '배포 준비완료' 상태의 앱을 순차로 배포
     func deployAll(lane: Deployer.Lane) {
         // statuses 순서 = 사용자가 정한 배포 순서.
         // 막힌 앱(체크리스트 ❌)과 **심사 중인 앱**은 뺀다 —
         // 심사 중에 새 빌드를 올리면 그 심사가 취소되고 처음부터 다시 시작한다.
-        let targets = statuses.filter(\.deployable).compactMap { app(named: $0.path) }
+        // 앞 배포의 마무리가 아직 도는 앱은 뺀다 (같은 앱은 겹치지 않는다)
+        let targets = statuses.filter { $0.deployable && finishing[$0.path] == nil }.compactMap { app(named: $0.path) }
         // 빠진 앱은 **하나도 빠짐없이 이유와 함께** 적는다.
         // 예전엔 심사 중인 앱만 적고 잠긴 앱은 조용히 사라져서,
         // "31개를 눌렀는데 22개만 돌았다" 의 이유를 로그에서 찾을 수 없었다.
