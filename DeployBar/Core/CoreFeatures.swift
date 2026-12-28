@@ -128,13 +128,28 @@ enum CoreFeatures {
         guard !pending.isEmpty else { return [] }
 
         onLog("🧪 핵심 기능 테스트: \(pending.count)가지")
-        guard let destination = testDestination(platform) else {
-            return pending.map { ($0, "테스트를 돌릴 시뮬레이터가 없습니다") }
+        // 배포하는 플랫폼에서 돌리되, 시험 타겟이 그 플랫폼을 지원하지 않으면 지원하는 플랫폼에서 돌린다
+        let order = [platform] + (r.platforms + [.iOS]).filter { $0 != platform }
+        var schemes: [(platform: Platform, scheme: String, targets: [String: String])] = []
+        for p in order where !schemes.contains(where: { $0.platform == p }) {
+            let scheme = p == platform ? r.scheme : AppRepo.resolve(app, as: p).scheme
+            schemes.append((p, scheme, schemes.first { $0.scheme == scheme }?.targets ?? testTargets(r, scheme: scheme)))
         }
+        var destinations: [Platform: String] = [:]
         var failed: [(feature: CoreFeature, why: String)] = []
         // 기능마다 따로 돌린다 — 어느 기능이 안 되는지와, 테스트가 실제로 돌았는지를 기능 단위로 알아야 한다
         for f in pending {
-            let args = ["test", r.projFlag, r.projContainer, "-scheme", r.scheme,
+            let place = testPlace(f.test!, schemes) ?? (platform, r.scheme)
+            guard let destination = destinations[place.platform] ?? testDestination(place.platform) else {
+                onLog("   ❌ \(f.title) — \(place.platform.rawValue) 시뮬레이터가 없습니다")
+                failed.append((f, "테스트를 돌릴 \(place.platform.rawValue) 시뮬레이터가 없습니다"))
+                continue
+            }
+            if destinations[place.platform] == nil {
+                destinations[place.platform] = destination
+                if place.platform != platform { onLog("   ↳ 시험이 \(platform.rawValue) 를 지원하지 않아 \(place.platform.rawValue) 에서 돌립니다") }
+            }
+            let args = ["test", r.projFlag, r.projContainer, "-scheme", place.scheme,
                         "-destination", destination, "-only-testing:\(f.test!)"]
             var why: String?
             do {
@@ -155,6 +170,38 @@ enum CoreFeatures {
             }
         }
         return failed
+    }
+
+    /// 시험을 돌릴 플랫폼과 스킴: 앞에서부터 보아 그 시험 타겟이 스킴에 들어 있고 그 플랫폼을 지원하는 첫 곳.
+    static func testPlace(_ test: String, _ schemes: [(platform: Platform, scheme: String, targets: [String: String])])
+        -> (platform: Platform, scheme: String)? {
+        let target = String(test.split(separator: "/").first ?? "")
+        return schemes.first { s in
+            (s.targets[target] ?? "").lowercased().split(separator: " ").contains(Substring(sdk(s.platform)))
+        }.map { ($0.platform, $0.scheme) }
+    }
+
+    private static func sdk(_ platform: Platform) -> String {
+        switch platform {
+        case .iOS: return "iphonesimulator"
+        case .macOS: return "macosx"
+        case .visionOS: return "xrsimulator"
+        case .tvOS: return "appletvsimulator"
+        }
+    }
+
+    /// 스킴의 test 에 들어 있는 타겟 → SUPPORTED_PLATFORMS. 시험이 없는 스킴이면 비어 있다.
+    private static func testTargets(_ r: ResolvedApp, scheme: String) -> [String: String] {
+        guard let out = try? Shell.capture("/usr/bin/xcodebuild",
+                                           ["-showBuildSettings", "-json", r.projFlag, r.projContainer, "-scheme", scheme, "test"],
+                                           cwd: URL(fileURLWithPath: r.path), timeout: 90),
+              let list = try? JSONSerialization.jsonObject(with: Data(out.utf8)) as? [[String: Any]] else { return [:] }
+        var targets: [String: String] = [:]
+        for t in list {
+            guard let name = t["target"] as? String, let bs = t["buildSettings"] as? [String: Any] else { continue }
+            targets[name] = bs["SUPPORTED_PLATFORMS"] as? String
+        }
+        return targets
     }
 
     /// xcodebuild 출력에서 실제로 돈 테스트 수 (XCTest "Executed 3 tests" · Swift Testing "Test run with 3 tests")
@@ -198,7 +245,8 @@ extension GitInfo {
         var spec = pathspec(dir)
         spec = (spec.isEmpty ? ["--", "."] : spec) + notShipped.map { ":(exclude)\($0)" }
         if let xc = AppRepo.resolve(app).versionXcconfig { spec.append(":(exclude)\(xc)") }
-        let out = (try? Shell.capture("/usr/bin/git", ["log", "-n", "1", "--pretty=%H"] + spec, cwd: URL(fileURLWithPath: dir))) ?? ""
-        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+        let out = (try? Shell.capture("/usr/bin/git", ["log", "-n", "30", "--pretty=%H"] + spec, cwd: URL(fileURLWithPath: dir))) ?? ""
+        let commits = out.split(separator: "\n").map(String.init)
+        return commits.first { !onlyVersionNumbers(dir, $0, spec) } ?? commits.first ?? ""
     }
 }

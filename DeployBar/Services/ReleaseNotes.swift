@@ -215,6 +215,8 @@ enum ReleaseNotes {
         let versionId: String
         let versionString: String
         let locales: [ASCClient.Localization]
+        /// 이 플랫폼에서 아직 판매된 적 없는 앱 — '새로운 기능' 칸이 없다 (NotesState.firstRelease 와 같은 판정)
+        let firstRelease: Bool
         var localeCodes: [String] { Locales.sorted(locales.map { $0.locale }) }
     }
 
@@ -245,7 +247,10 @@ enum ReleaseNotes {
         return NotesState(version: editable.versionString,
                           filled: locs.filter { !$0.isEmpty }.map(\.locale).sorted(),
                           missing: locs.filter { $0.isEmpty }.map(\.locale).sorted(),
-                          firstRelease: !vers.contains { $0.state == "READY_FOR_SALE" })
+                          firstRelease: isFirstRelease(vers))
+    }
+    static func isFirstRelease(_ versions: [ASCClient.Version]) -> Bool {
+        !versions.contains { $0.state == "READY_FOR_SALE" }
     }
 
     static func editableVersionAndLocales(_ app: ManagedApp) async throws -> EditableVersion? {
@@ -255,7 +260,8 @@ enum ReleaseNotes {
         let vers = try await ASCClient.appStoreVersions(appId: id, platform: info.platform)
         guard let editable = vers.first(where: { editableStates.contains($0.state) }) else { return nil }
         let locs = try await ASCClient.versionLocalizations(versionId: editable.id)
-        return EditableVersion(versionId: editable.id, versionString: editable.versionString, locales: locs)
+        return EditableVersion(versionId: editable.id, versionString: editable.versionString, locales: locs,
+                               firstRelease: isFirstRelease(vers))
     }
 
     struct UploadResult {

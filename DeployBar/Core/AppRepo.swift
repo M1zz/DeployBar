@@ -227,7 +227,8 @@ enum AppRepo {
         }
     }
 
-    static func resolve(_ app: ManagedApp) -> ResolvedApp {
+    /// platform 을 주면 도는 바퀴와 상관없이 그 플랫폼의 `키_플랫폼` 값으로 읽는다.
+    static func resolve(_ app: ManagedApp, as platform: Platform? = nil) -> ResolvedApp {
         let dir = URL(fileURLWithPath: app.path)
         let files = (try? FileManager.default.contentsOfDirectory(atPath: app.path)) ?? []
         var flag = "-project", container = "", base = app.name, exists = false
@@ -242,7 +243,7 @@ enum AppRepo {
         let envB = Config.loadEnv(dir.appendingPathComponent("fastlane/.env"))
         // 플랫폼 바퀴(PLATFORM=ios,macos) 안에서는 `키_플랫폼` 이 먼저다 — SCHEME_MACOS=WeekBlocks 처럼.
         // 한 레포에 플랫폼마다 타깃 · 스킴이 따로인 앱(아이폰 + 맥 앱)을 위한 것. 없으면 공통 키를 쓴다.
-        let suffix = runPlatform.get(app.path).map { "_" + $0.envName.uppercased() }
+        let suffix = (platform ?? runPlatform.get(app.path)).map { "_" + $0.envName.uppercased() }
         func pick(_ k: String) -> String? {
             if let s = suffix, let v = envA[k + s] ?? envB[k + s] { return v }
             return envA[k] ?? envB[k]
