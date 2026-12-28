@@ -16,6 +16,8 @@ final class Job: ObservableObject {
             closeFile()
         }
     }
+    /// 맥에서 할 일(빌드 · 올리기)은 끝났고 애플 처리만 기다리는 중. 이때는 다음 배포를 받는다.
+    @Published var parked = false
     @Published var error: String?
     /// 마지막 실패를 구조로 들고 있는다 — 로그 창이 '지금 할 일' 을 그릴 수 있도록.
     /// 문자열만 남기면 사람이 수백 줄 로그를 거슬러 올라가 원인을 찾아야 한다.
@@ -444,6 +446,12 @@ final class Store: ObservableObject {
     func dismissAll() { notices.removeAll(); saveNotices() }
 
     @Published var batchRunning = false
+
+    /// 올리기는 끝났고 애플 처리 → 빌드 연결 → 심사 제출을 뒤에서 이어 가는 배포 (앱 경로별).
+    /// 기다리기만 하는 시간에 다음 앱이 빌드를 시작할 수 있게 `job` 자리를 비워 준 것들이다.
+    @Published var finishing: [String: Job] = [:]
+    /// 지금 맥을 쓰는 작업이 도는가 — 새 작업을 받을지는 이것으로 가른다
+    var busy: Bool { job?.running == true && job?.parked != true }
 
     /// store: 업로드 뒤 빌드 연결·심사 제출이 어떻게 끝났나 (한 줄). 아직 안 했으면 nil.
     enum DeployOutcome {

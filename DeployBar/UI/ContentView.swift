@@ -66,7 +66,7 @@ struct ContentView: View {
                     Image(systemName: editingOrder ? "checkmark" : "arrow.up.arrow.down")
                 }
                 .buttonStyle(.borderless)
-                .disabled(store.job?.running == true)
+                .disabled(store.busy)
                 .help("배포 순서 정하기 — '전체 배포'가 이 순서대로 진행됩니다")
 
                 Button { openWindow(id: "guide") } label: { Image(systemName: "questionmark.circle") }
@@ -225,7 +225,7 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(.green)
                 .controlSize(.small)
-                .disabled(store.job?.running == true || readyCount == 0)
+                .disabled(store.busy || readyCount == 0)
                 .help("막힌 곳이 없는 앱만 위에서부터 차례로 App Store 에 배포합니다 (순서는 ↑↓ 버튼에서)")
 
                 if fixableCount > 0 {
@@ -238,7 +238,7 @@ struct ContentView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .disabled(store.job?.running == true)
+                    .disabled(store.busy)
                     .help("deploy.env·배포 전 검사 스크립트를 앱마다 만들어 배포를 자동화합니다")
                 }
 

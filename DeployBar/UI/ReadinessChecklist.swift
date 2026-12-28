@@ -125,7 +125,7 @@ struct ReadinessChecklist: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .disabled(store.job?.running == true || store.fixing.contains(status.path))
+            .disabled(store.busy || store.fixing.contains(status.path))
         } else if item.level != .ok {
             Button { copyPrompt(item) } label: {
                 Image(systemName: copiedKey == item.key ? "checkmark" : "doc.on.doc")
