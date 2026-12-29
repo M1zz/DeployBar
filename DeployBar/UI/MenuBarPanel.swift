@@ -29,6 +29,8 @@ struct MenuBarPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
+            // 줄 전체 — 도는 것이 없어도 줄 선 앱과 오늘 결과는 여기서 본다
+            DeployLineView(compact: true)
             // 도는 동안에만 진행 화면을 보여 준다.
             // job 은 끝나도 남아 있어서, progress 유무로 가르면 지난 배포의 진행 막대가
             // 다음 배포까지 메뉴바에 눌러앉는다 — 오래된 화면은 틀린 화면이다.

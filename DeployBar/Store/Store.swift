@@ -377,6 +377,7 @@ final class Store: ObservableObject {
         skipped = AppRepo.skipped()
         loadNotices()
         listenForRemote()
+        watchLine()
         Task { await AppIcons.shared.resolve(statuses) }   // 지난 조회 결과만으로도 아이콘은 바로 구한다
     }
 
@@ -450,6 +451,19 @@ final class Store: ObservableObject {
     /// 올리기는 끝났고 애플 처리 → 빌드 연결 → 심사 제출을 뒤에서 이어 가는 배포 (앱 경로별).
     /// 기다리기만 하는 시간에 다음 앱이 빌드를 시작할 수 있게 `job` 자리를 비워 준 것들이다.
     @Published var finishing: [String: Job] = [:]
+    /// 배포 줄(줄 선 앱 · 오늘 끝난 것) — 몇 초마다 다시 읽는다. 지금 도는 것은 job · finishing 이 말한다.
+    @Published var line = DeployLine()
+    func watchLine() {
+        Task {
+            while true {
+                let fresh = await Task.detached(priority: .utility) { DeployLine.read() }.value
+                if fresh != line { line = fresh }
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+            }
+        }
+    }
+    /// 뒤 플랫폼을 먼저 올리느라 미뤄 둔 스토어 단계 (앱 경로|플랫폼)
+    var heldStoreStage: [String: (run: Deployer.StoreStage, replaceShots: Bool)] = [:]
     /// 지금 맥을 쓰는 작업이 도는가 — 새 작업을 받을지는 이것으로 가른다
     var busy: Bool { job?.running == true && job?.parked != true }
 

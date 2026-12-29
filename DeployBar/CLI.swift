@@ -57,6 +57,7 @@ enum CLI {
                                  모든 언어로 AI 가 써서 APPSTORE.md · RELEASE_NOTES.md 에 채우고 커밋한다
       --ready                    지금 배포할 수 있는 앱 · 심사 중 · 막힌 앱 (떠 있는 DeployBar 에 묻는다)
       --ready --pull             모든 앱의 원격을 먼저 받아 온 뒤(갈라졌으면 합침) 같은 목록
+      --queue                    배포 줄 — 지금 빌드 · 뒤에서 마무리 · 줄 선 앱 · 오늘 끝난 것 (창의 '배포 줄' 과 같다)
       --deploy <앱> [--bump] [--check] [--no-wait] [--quiet] [--timeout <분>]
                                  배포 버튼과 똑같이 배포 — 떠 있는 DeployBar 가 돌리고 결과를 돌려준다
                                  (끝 코드 0 성공 · 2 미완 · 1 실패 · 3 거절). 폰의 Claude Code 에서 부르는 용도
@@ -87,7 +88,7 @@ enum CLI {
         "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords", "--selftest-platform",
         "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--videos-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
         "--shotplan", "--todo", "--prepare", "--lang", "--storetext",
-        "--ready", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
+        "--ready", "--queue", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
         "--dsym", "--platform",
         "--a11y", "--selftest-a11y",
     ]).union(marketingFlags).union(preversionFlags).union(deployDayFlags).union(primaryLocaleFlags).union(coreFlags).union(searchVideoFlags)
@@ -628,7 +629,7 @@ enum CLI {
     // UI 의 진행 패널과 **같은 보고 채널**을 쓰므로, 여기서 칸이 제대로 켜지면
     // 창에서도 제대로 켜진다. 배포를 실제로 돌리지 않고 배선을 확인할 수 있는 유일한 길이다.
     // 명령줄 배포·배포 가능 목록 — 떠 있는 창 앱에 넘긴다 (CLI+Remote)
-    if args.contains("--deploy") || args.contains("--ready") { RemoteCLI.run() }
+    if args.contains("--deploy") || args.contains("--ready") || args.contains("--queue") { RemoteCLI.run() }
     if let i = CommandLine.arguments.firstIndex(of: "--check") {
         let name = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : ""
         guard let app = AppRepo.registry().first(where: { $0.name.contains(name) }), !name.isEmpty else {
