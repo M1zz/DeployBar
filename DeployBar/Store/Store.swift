@@ -453,6 +453,16 @@ final class Store: ObservableObject {
     @Published var finishing: [String: Job] = [:]
     /// 배포 줄(줄 선 앱 · 오늘 끝난 것) — 몇 초마다 다시 읽는다. 지금 도는 것은 job · finishing 이 말한다.
     @Published var line = DeployLine()
+    /// 오늘 배포가 시작한 순서 — 로그 파일 경로 → 1, 2, 3… (끝난 것과 도는 것을 함께 센다).
+    /// 줄 선 배포는 이 뒤 번호를 차례로 받는다. 로그 이름이 시작 시각으로 시작하므로 이름 순서가 곧 시작 순서다.
+    var lineOrder: [String: Int] {
+        var paths = Set(line.finished.map(\.id))
+        for j in [job].compactMap({ $0 }) + Array(finishing.values) where j.running {
+            if let p = j.logFile?.path { paths.insert(p) }
+        }
+        let sorted = paths.sorted { ($0 as NSString).lastPathComponent < ($1 as NSString).lastPathComponent }
+        return Dictionary(uniqueKeysWithValues: sorted.enumerated().map { ($1, $0 + 1) })
+    }
     func watchLine() {
         Task {
             while true {
