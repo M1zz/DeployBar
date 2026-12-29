@@ -88,7 +88,7 @@ extension Store {
         let waiting = line.waiting.filter { !($0.atFront && busy) }
         if !waiting.isEmpty {
             out += ["⏳ 줄 선 배포 \(waiting.count)건"]
-                + waiting.enumerated().map { "   \($0 + 1). \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
+                + waiting.enumerated().map { "   \(DeployLine.turn($0)) · \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
         }
         if !line.finished.isEmpty {
             out += ["🏁 오늘 끝난 배포 \(line.finished.count)건"] + line.finished.map {
@@ -133,15 +133,18 @@ extension Store {
         // 카드에 남은 값은 몇 분 전 것일 수 있다 — 누르기 직전에 이 앱만 다시 본다 (pull 은 배포가 한다)
         // 한 플랫폼만이면 카드(앱 전체 기준)를 거치지 않고 그 플랫폼 상태를 직접 읽는다 —
         // 카드는 전체 조회 중이면 갱신을 건너뛰어 다른 플랫폼의 심사 상태가 남는다.
-        var onePlatform: AppStatus?
+        var onePlatform: AppStatus?   // 카드를 거치지 않고 직접 읽은 상태
         if let only {
             Self.enterPlatform(app, only)
             onePlatform = await Status.of(app, fresh: true, sync: nil)
             Self.leavePlatform(app, only)
+        } else if isRefreshing {
+            // 전체 조회 중이면 refreshApp 은 건너뛰고, 카드에는 조회를 시작할 때의 낡은 값이 남는다.
+            // 예전엔 그 조회가 끝나길 기다렸는데, 앱이 60개를 넘으니 몇 분이 걸려 DeployBar 를 다시 켠 직후
+            // 줄 선 배포가 8분씩 멈췄다 (2026-12-28). 기다리지 않고 이 앱 하나를 직접 새로 읽는다.
+            AppRepo.clearCache(app.path)
+            onePlatform = await Status.of(app, fresh: true, sync: nil)
         } else {
-            // 전체 조회 중이면 refreshApp 은 건너뛴다 — 그러면 조회를 시작할 때의 낡은 값(예: 체크 전 6/7)으로
-            // 막는다. 그 조회가 끝나길 기다렸다가 이 앱을 새로 본다.
-            while isRefreshing { try? await Task.sleep(for: .seconds(1)) }
             await refreshApp(app.path, fresh: true, pull: false)
         }
         guard let st = onePlatform ?? statuses.first(where: { $0.path == app.path }) else {

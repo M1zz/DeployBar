@@ -34,6 +34,7 @@ enum CLI {
       --audit                    무엇이 관리되고, 무엇이 왜 빠졌나
       --doctor [앱]              배포 규칙 점검
       --builds <앱>              올린 빌드가 App Store Connect 에 도착했나
+      --versions <앱>            플랫폼별 스토어 버전 상태 (한 플랫폼만 막힐 때 무엇에 걸렸는지 본다)
       --prompt <앱>              잠김 해결 지시문 (UI 의 [해결 프롬프트] 와 같은 글)
       --template <앱> [--write]  설치될 deploy.env·predeploy.sh 미리보기 (--write 로 실제 설치)
       --notes <앱>               언어별 릴리즈노트 초안 미리보기 (업로드 안 함)
@@ -83,7 +84,7 @@ enum CLI {
     /// 사용법을 말하고 끝낸다 — 에이전트가 `--help` 나 옛 빌드에 없는 명령으로 부를 때마다
     /// 창 달린 앱이 하나씩 더 뜨고 있었다. (Xcode 가 넘기는 `-NS…` 같은 한 줄 인자는 건드리지 않는다)
     static let known: Set<String> = Set<String>([
-        "--status", "--pull", "--audit", "--doctor", "--builds", "--prompt", "--template", "--write",
+        "--status", "--pull", "--audit", "--doctor", "--builds", "--versions", "--prompt", "--template", "--write",
         "--notes", "--reponotes", "--check", "--verbose", "--shots", "--video", "--creative", "--logs",
         "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords", "--selftest-platform",
         "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--videos-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
@@ -424,6 +425,36 @@ enum CLI {
         exit(0)
     }
     // 업로드한 빌드가 App Store Connect 에 도착했나: DeployBar --builds 앱이름
+    // 플랫폼별 스토어 버전 상태: DeployBar --versions 앱이름
+    // "새 버전을 만들 수 없음(409)" 처럼 한 플랫폼만 막힐 때, 그 플랫폼의 버전이 지금 어떤 상태인지 본다.
+    if let i = CommandLine.arguments.firstIndex(of: "--versions") {
+        let name = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : ""
+        guard let app = AppRepo.registry().first(where: { $0.name.contains(name) }), !name.isEmpty else {
+            print("앱을 찾지 못했습니다: \(name)"); exit(1)
+        }
+        let sem = DispatchSemaphore(value: 0)
+        Task.detached {
+            do {
+                let r = AppRepo.resolve(app)
+                let info = try AppRepo.buildSettings(r)
+                guard let id = try await ASCClient.appId(bundleId: info.bundleId) else {
+                    print("ASC 에서 앱을 찾지 못했습니다: \(info.bundleId)"); sem.signal(); return
+                }
+                print("\(app.name) · \(info.bundleId) · 로컬 v\(info.marketingVersion)")
+                for p in r.platforms.isEmpty ? [info.platform] : r.platforms {
+                    let vers = try await ASCClient.appStoreVersions(appId: id, platform: p)
+                    print("  \(p.rawValue)" + (vers.isEmpty ? " — 버전 없음" : ""))
+                    for v in vers {
+                        let editable = ReleaseNotes.editableStates.contains(v.state) ? " · 편집 가능" : ""
+                        print("    v\(v.versionString)  \(v.state)\(v.hasBuild ? " · 빌드 붙음" : " · 빌드 없음")\(editable)")
+                    }
+                }
+            } catch { print("조회 실패: \(error.localizedDescription)") }
+            sem.signal()
+        }
+        sem.wait()
+        exit(0)
+    }
     if let i = CommandLine.arguments.firstIndex(of: "--builds") {
         let name = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : ""
         guard let app = AppRepo.registry().first(where: { $0.name.contains(name) }), !name.isEmpty else {

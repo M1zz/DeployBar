@@ -450,7 +450,9 @@ extension Store {
                     job.setQueue(label, .running)
                     let outcome = await runOneDeploy(app, lane: lane, versionBump: nil, into: job,
                                                      batch: (i + 1, targets.count, label),
-                                                     deferStore: lane == .appstore, platform: p)
+                                                     // 스토어 글 · 그림 맞추기도 빌드를 다 끝낸 뒤로 — 그동안 다음 앱이 기다리지 않게
+                                                     deferStore: lane == .appstore, platform: p,
+                                                     holdStoreStage: lane == .appstore)
                     // 스토어 제출을 뒤로 미룬 바퀴는 업로드까지만 끝난 것 — 심사 제출 차례를 기다린다
                     if case .success = outcome, lane == .appstore {
                         job.setQueue(label, .uploaded, "업로드 끝 · 심사 제출 차례 기다림")
@@ -481,6 +483,11 @@ extension Store {
                     job.progress = u.progress
                     job.batch = (i + 1, uploaded.count, label)
                     job.setQueue(label, .running, "심사 제출 중")
+                    if let why = await runHeldStoreStage(u.app, platform: u.platform, into: job) {
+                        unfinished.append("\(label): \(why)")
+                        job.setQueue(label, .incomplete, why)
+                        continue
+                    }
                     let fin = await finishOnStore(u.app, version: u.version, build: u.build, into: job,
                                                   platform: u.platform)
                     storeLines.append("\(label): \(fin.summary)")

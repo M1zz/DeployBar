@@ -42,6 +42,7 @@ struct DeployLineView: View {
         HStack(spacing: 6) {
             Image(systemName: "tray.full").font(.system(size: 11, weight: .semibold)).foregroundStyle(ink)
             Text("배포 줄").font(.caption.weight(.semibold))
+                .help("줄 선 앱은 다음 · 다다음 · 세 번째 순서로 나갑니다")
             Text("빌드 \(building == nil ? 0 : 1) · 마무리 \(finishing.count) · 대기 \(waiting.count) · 오늘 끝 \(finished.count)")
                 .font(.caption.monospacedDigit()).foregroundStyle(ink)
             Spacer(minLength: 0)
@@ -74,8 +75,9 @@ struct DeployLineView: View {
         let shown = showAllWaiting ? waiting : Array(waiting.prefix(limit))
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, w in
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text("\(i + 1)").font(.caption2.monospacedDigit()).foregroundStyle(dim)
-                    .frame(width: 13, alignment: .trailing)
+                Text(DeployLine.turn(i)).font(.caption2).foregroundStyle(i == 0 ? ink : dim)
+                    .frame(width: 44, alignment: .trailing)
+                Image(systemName: "hourglass").font(.system(size: 9)).foregroundStyle(dim).frame(width: 13)
                 Text(w.label).font(.caption).foregroundStyle(ink).lineLimit(1)
                 if w.atFront { Text("빌드 차례 기다림").font(.caption2).foregroundStyle(.orange) }
                 Spacer(minLength: 0)
