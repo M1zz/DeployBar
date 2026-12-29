@@ -105,9 +105,13 @@ enum Status {
             st.ascError = e.status == 0 ? e.body : "ASC \(e.status)"
             st.ascReach = credential ? .unauthorized : .unreachable
         } catch {
-            // URLError = 네트워크. 그 밖(.p8 키 파일을 못 읽는 등)은 자격증명 쪽으로 본다.
+            // URLError = 네트워크. 그 밖은 키로 토큰을 만들 수 있는지로 가른다:
+            // 만들 수 있으면 키는 멀쩡하고 응답을 못 읽은 것(끊긴 응답 · 해석 실패)이라 '못 물어본 것' 이다.
+            // 예전엔 그 밖을 전부 자격증명 실패로 잠가, 인터넷이 흔들린 날 멀쩡한 앱의 배포가 막혔다.
+            // 토큰을 못 만들 때(.p8 을 못 읽는 등)만 자격증명 쪽으로 본다.
             st.ascError = error.localizedDescription
-            st.ascReach = error is URLError ? .unreachable : .unauthorized
+            let keyWorks = (try? ASCClient.jwt()) != nil
+            st.ascReach = (error is URLError || keyWorks) ? .unreachable : .unauthorized
         }
 
         // '배포 가능' 의 기준: **배포된 버전 이후 앱에 들어가는 변경이 있는가.**
