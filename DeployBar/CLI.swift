@@ -300,6 +300,11 @@ enum CLI {
         check("Vision Pro 영상 3840×2160", video(3840, 2160, .visionOS), "APPLE_VISION_PRO")
         check("아이폰 영상은 Vision Pro 바퀴에서 안 씀", video(886, 1920, .visionOS), nil)
         check("아이폰 영상은 그대로", video(886, 1920, .iOS), "IPHONE_65")
+        let folders = ["en": "en", "en-GB": "en-GB", "es-MX": "es-MX", "zh-Hans": "zh-Hans", "": "shared"]
+        for (loc, want) in [("en-US", "en"), ("en-GB", "en-GB"), ("en-AU", "en"), ("es-ES", "es-MX"),
+                            ("zh-Hans", "zh-Hans"), ("ko", nil)] as [(String, String?)] {
+            check("\(loc) 페이지의 그림 폴더", Locales.pick(folders, for: loc), want)
+        }
         for (title, want) in [("개인정보처리방침 URL", "privacyPolicyUrl"), ("Privacy Policy URL", "privacyPolicyUrl"),
                               ("개인정보처리방침", "privacyPolicyUrl"), ("개인정보처리방침 본문", "privacyPolicyText"),
                               ("Apple TV Privacy Policy", "privacyPolicyText")] {

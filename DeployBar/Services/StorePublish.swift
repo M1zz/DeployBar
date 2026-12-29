@@ -564,7 +564,7 @@ enum StorePublish {
             var problems: [String] = []
             for t in texts {
                 let lang = Locales.displayName(t.locale)
-                let files = resolved.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, t.locale) }?.value ?? shared
+                let files = Locales.pick(resolved, for: t.locale) ?? shared
                 if files.isEmpty { problems.append("\(lang) 그림 없음"); continue }
                 let g = group(files, platform: platform)
                 if !g.skipped.isEmpty { problems.append("\(lang) — \(g.skipped.first!)") }
@@ -590,7 +590,7 @@ enum StorePublish {
         }
 
         for t in texts {
-            let files = resolved.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, t.locale) }?.value ?? shared
+            let files = Locales.pick(resolved, for: t.locale) ?? shared
             guard !files.isEmpty else {
                 report.warnings.append("\(Locales.displayName(t.locale)) 에 올릴 그림이 없습니다")
                 continue
@@ -1311,11 +1311,10 @@ enum StorePublish {
     /// 그러지 않으면 `watch/ko/` 가 생기는 순간 한국어 칸이 아이폰 공용 벌을 잃는다.
     static func mergeShots(_ a: [String: [URL]], _ b: [String: [URL]]) -> [String: [URL]] {
         func pick(_ m: [String: [URL]], _ loc: String) -> [URL] {
-            m.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, loc) }?.value ?? m[""] ?? []
+            Locales.pick(m, for: loc) ?? m[""] ?? []
         }
         var keys: [String] = []
-        for k in a.keys.sorted() + b.keys.sorted() where !k.isEmpty
-            && !keys.contains(where: { Locales.sameLanguage($0, k) }) { keys.append(k) }
+        for k in a.keys.sorted() + b.keys.sorted() where !k.isEmpty && !keys.contains(k) { keys.append(k) }
         var out: [String: [URL]] = [:]
         let shared = (a[""] ?? []) + (b[""] ?? [])
         if !shared.isEmpty { out[""] = shared }

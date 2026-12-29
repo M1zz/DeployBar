@@ -68,6 +68,16 @@ enum Locales {
         language(a).caseInsensitiveCompare(language(b)) == .orderedSame
     }
 
+    /// 언어별 묶음에서 이 로케일의 것을 고른다: 똑같은 코드 → 같은 스토어 페이지("en" 은 "en-US") → 같은 언어.
+    /// 사전의 첫 것을 집으면 순서가 매번 달라, `en` 과 `en-GB` 가 다 있는 앱의 미국 페이지에 영국 그림이 올라갔다.
+    /// "" 칸(모든 언어 한 벌)은 고르지 않는다.
+    static func pick<V>(_ map: [String: V], for locale: String) -> V? {
+        if locale.isEmpty { return nil }
+        if let v = map[locale] { return v }
+        let same = map.keys.filter { !$0.isEmpty && sameLanguage($0, locale) }.sorted()
+        return (same.first { ascCode($0) == ascCode(locale) } ?? same.first).flatMap { map[$0] }
+    }
+
     static func isKorean(_ locale: String) -> Bool { language(locale) == "ko" }
 
     // ── App Store Connect 가 받는 로케일 코드 ─────────────────────────

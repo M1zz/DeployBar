@@ -53,7 +53,7 @@ enum ProductPages {
         let m = StorePublish.resolveShots(dir, locales: locales)
         var out: [String: [URL]] = [:]
         for loc in locales {
-            let files = m.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, loc) }?.value ?? m[""] ?? []
+            let files = Locales.pick(m, for: loc) ?? m[""] ?? []
             if !files.isEmpty { out[loc] = files }
         }
         return out
@@ -122,7 +122,7 @@ enum ProductPages {
         // 언어별 그림 — 스토어 언어마다 맞는 레포 그림
         var plan: [(String, [URL])] = []
         for loc in live.locales {
-            let files = t.shots.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, loc) }?.value ?? t.shots[""] ?? []
+            let files = Locales.pick(t.shots, for: loc) ?? t.shots[""] ?? []
             if !files.isEmpty { plan.append((loc, files)) }
         }
         if plan.isEmpty { return lines + ["❌ 스토어 언어(\(live.locales.joined(separator: ", ")))에 맞는 그림이 없습니다"] }
@@ -354,7 +354,7 @@ enum ProductPages {
                         }
                     }
                 }
-                let files = pg.shots.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, loc) }?.value ?? pg.shots[""] ?? []
+                let files = Locales.pick(pg.shots, for: loc) ?? pg.shots[""] ?? []
                 if !files.isEmpty {
                     var done: [String] = []
                     try await syncShots(owner: ("appCustomProductPageLocalization", "appCustomProductPageLocalizations", c.id),
