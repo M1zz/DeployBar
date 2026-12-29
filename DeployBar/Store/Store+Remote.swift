@@ -82,19 +82,17 @@ extension Store {
     private func queueText() -> String {
         func name(_ j: Job) -> String { j.title.components(separatedBy: " · ").dropFirst().joined(separator: " · ") }
         var out: [String] = []
-        let order = lineOrder   // 맨 앞 숫자 = 오늘 나간(나갈) 순서
-        func no(_ j: Job) -> String { j.logFile.flatMap { order[$0.path] }.map { "\($0). " } ?? "" }
-        if busy, let job { out.append("🔨 지금 시험 · 빌드: \(no(job))\(name(job))") }
-        let fin = finishing.values.sorted { no($0) < no($1) }
-        if !fin.isEmpty { out += ["🍎 뒤에서 마무리 \(fin.count)건 (업로드 · 애플 처리 · 심사 제출)"] + fin.map { "   \(no($0))\(name($0))" } }
+        if busy, let job { out.append("🔨 지금 시험 · 빌드: \(name(job))") }
+        let fin = finishing.values.map(name).sorted()
+        if !fin.isEmpty { out += ["🍎 뒤에서 마무리 \(fin.count)건 (업로드 · 애플 처리 · 심사 제출)"] + fin.map { "   · \($0)" } }
         let waiting = line.waiting.filter { !($0.atFront && busy) }
         if !waiting.isEmpty {
             out += ["⏳ 줄 선 배포 \(waiting.count)건"]
-                + waiting.enumerated().map { "   \(order.count + $0 + 1). \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
+                + waiting.enumerated().map { "   \($0 + 1). \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
         }
         if !line.finished.isEmpty {
             out += ["🏁 오늘 끝난 배포 \(line.finished.count)건"] + line.finished.map {
-                "   \(order[$0.id].map { "\($0). " } ?? "")\($0.kind == .ok ? "✅" : $0.kind == .incomplete ? "⚠️" : "❌") \($0.time) \($0.title) — \($0.note)"
+                "   \($0.kind == .ok ? "✅" : $0.kind == .incomplete ? "⚠️" : "❌") \($0.time) \($0.title) — \($0.note)"
             }
         }
         return out.isEmpty ? "배포 줄이 비어 있습니다 — 도는 것도, 기다리는 것도, 오늘 끝난 것도 없습니다" : out.joined(separator: "\n")

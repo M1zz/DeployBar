@@ -42,19 +42,19 @@ struct DeployLineView: View {
         HStack(spacing: 6) {
             Image(systemName: "tray.full").font(.system(size: 11, weight: .semibold)).foregroundStyle(ink)
             Text("배포 줄").font(.caption.weight(.semibold))
-                .help("맨 앞 숫자는 오늘 배포가 나간(나갈) 순서입니다")
+                .help("숫자는 줄 선 앱의 차례입니다 — 1 이 다음, 2 가 그다음")
             Text("빌드 \(building == nil ? 0 : 1) · 마무리 \(finishing.count) · 대기 \(waiting.count) · 오늘 끝 \(finished.count)")
                 .font(.caption.monospacedDigit()).foregroundStyle(ink)
             Spacer(minLength: 0)
         }
     }
 
-    /// 맨 앞 칸: 오늘 몇 번째로 나간(나갈) 배포인가
+    /// 맨 앞 칸: 줄 선 앱의 차례 — 1 이 다음, 2 가 그다음. 도는 것 · 끝난 것은 비워 둔다
     private func num(_ n: Int?) -> some View {
         Text(n.map(String.init) ?? "").font(.caption2.monospacedDigit()).foregroundStyle(dim)
             .frame(width: 18, alignment: .trailing)
     }
-    private func num(_ job: Job) -> some View { num(job.logFile.flatMap { store.lineOrder[$0.path] }) }
+    private func num(_ job: Job) -> some View { num(nil) }
 
     private func name(_ job: Job) -> String { job.title.components(separatedBy: " · ").dropFirst().joined(separator: " · ") }
 
@@ -82,10 +82,9 @@ struct DeployLineView: View {
     @ViewBuilder private var waitingRows: some View {
         let limit = compact ? 4 : 10
         let shown = showAllWaiting ? waiting : Array(waiting.prefix(limit))
-        let started = store.lineOrder.count   // 줄 선 배포는 이미 시작한 것들 뒤 번호
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, w in
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                num(started + i + 1)
+                num(i + 1)
                 Image(systemName: "hourglass").font(.system(size: 9)).foregroundStyle(dim).frame(width: 13)
                 Text(w.label).font(.caption).foregroundStyle(ink).lineLimit(1)
                 if w.atFront { Text("빌드 차례 기다림").font(.caption2).foregroundStyle(.orange) }
@@ -104,7 +103,7 @@ struct DeployLineView: View {
         ForEach(shown) { f in
             Button { NSWorkspace.shared.open(URL(fileURLWithPath: f.id)) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    num(store.lineOrder[f.id])
+                    num(nil)
                     Image(systemName: icon(f.kind)).font(.system(size: 9, weight: .bold))
                         .foregroundStyle(color(f.kind)).frame(width: 13)
                     Text(f.title).font(.caption).foregroundStyle(ink).lineLimit(1)
