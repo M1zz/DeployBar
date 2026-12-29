@@ -42,25 +42,17 @@ struct DeployLineView: View {
         HStack(spacing: 6) {
             Image(systemName: "tray.full").font(.system(size: 11, weight: .semibold)).foregroundStyle(ink)
             Text("배포 줄").font(.caption.weight(.semibold))
-                .help("숫자는 줄 선 앱의 차례입니다 — 1 이 다음, 2 가 그다음")
+                .help("줄 선 앱은 다음 · 다다음 · 세 번째 순서로 나갑니다")
             Text("빌드 \(building == nil ? 0 : 1) · 마무리 \(finishing.count) · 대기 \(waiting.count) · 오늘 끝 \(finished.count)")
                 .font(.caption.monospacedDigit()).foregroundStyle(ink)
             Spacer(minLength: 0)
         }
     }
 
-    /// 맨 앞 칸: 줄 선 앱의 차례 — 1 이 다음, 2 가 그다음. 도는 것 · 끝난 것은 비워 둔다
-    private func num(_ n: Int?) -> some View {
-        Text(n.map(String.init) ?? "").font(.caption2.monospacedDigit()).foregroundStyle(dim)
-            .frame(width: 18, alignment: .trailing)
-    }
-    private func num(_ job: Job) -> some View { num(nil) }
-
     private func name(_ job: Job) -> String { job.title.components(separatedBy: " · ").dropFirst().joined(separator: " · ") }
 
     private func nowRow(_ job: Job) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
-            num(job)
             ProgressView().controlSize(.mini).scaleEffect(0.8).frame(width: 13)
             Text(name(job)).font(.caption.weight(.semibold)).lineLimit(1)
             Text("시험 · 빌드 중").font(.caption2).foregroundStyle(ink)
@@ -70,7 +62,6 @@ struct DeployLineView: View {
 
     private func finishingRow(_ job: Job) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
-            num(job)
             Image(systemName: "icloud.and.arrow.up").font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(.blue).frame(width: 13)
             Text(name(job)).font(.caption).lineLimit(1)
@@ -84,7 +75,8 @@ struct DeployLineView: View {
         let shown = showAllWaiting ? waiting : Array(waiting.prefix(limit))
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, w in
             HStack(alignment: .firstTextBaseline, spacing: 7) {
-                num(i + 1)
+                Text(DeployLine.turn(i)).font(.caption2).foregroundStyle(i == 0 ? ink : dim)
+                    .frame(width: 44, alignment: .trailing)
                 Image(systemName: "hourglass").font(.system(size: 9)).foregroundStyle(dim).frame(width: 13)
                 Text(w.label).font(.caption).foregroundStyle(ink).lineLimit(1)
                 if w.atFront { Text("빌드 차례 기다림").font(.caption2).foregroundStyle(.orange) }
@@ -103,7 +95,6 @@ struct DeployLineView: View {
         ForEach(shown) { f in
             Button { NSWorkspace.shared.open(URL(fileURLWithPath: f.id)) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    num(nil)
                     Image(systemName: icon(f.kind)).font(.system(size: 9, weight: .bold))
                         .foregroundStyle(color(f.kind)).frame(width: 13)
                     Text(f.title).font(.caption).foregroundStyle(ink).lineLimit(1)

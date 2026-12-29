@@ -88,7 +88,7 @@ extension Store {
         let waiting = line.waiting.filter { !($0.atFront && busy) }
         if !waiting.isEmpty {
             out += ["⏳ 줄 선 배포 \(waiting.count)건"]
-                + waiting.enumerated().map { "   \($0 + 1). \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
+                + waiting.enumerated().map { "   \(DeployLine.turn($0)) · \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
         }
         if !line.finished.isEmpty {
             out += ["🏁 오늘 끝난 배포 \(line.finished.count)건"] + line.finished.map {

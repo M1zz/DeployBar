@@ -7,6 +7,12 @@ import Foundation
 // 배포를 시킨 Claude 세션에 "큐 보여줘" 를 물어야 했다 (2026-12-28, 하루에 다섯 번).
 // 세 곳을 읽어 한 장으로 만든다. 읽기만 하고 아무것도 바꾸지 않는다.
 struct DeployLine: Equatable {
+    /// 줄 선 앱의 차례를 말로 — 다음 · 다다음 · 세 번째 · 네 번째 …
+    static func turn(_ i: Int) -> String {
+        let words = ["다음", "다다음", "세 번째", "네 번째", "다섯 번째", "여섯 번째", "일곱 번째", "여덟 번째", "아홉 번째", "열 번째"]
+        return i < words.count ? words[i] : "\(i + 1)번째"
+    }
+
     /// `deploy.sh` 로 줄 선 배포 한 건 (번호표 순서 = 도는 순서)
     struct Waiting: Equatable, Identifiable {
         let id: Int32          // 번호표 주인 프로세스
