@@ -93,6 +93,8 @@ struct ContentView: View {
                 store.focusFilter = nil
             }
 
+            if !editingOrder { DeployLineView() }
+
             // 변화 알림은 앱 안에서, 사람이 닫을 때까지 (시스템 알림 권한과 무관하게)
             if !store.notices.isEmpty && !editingOrder {
                 ChangeBanner()

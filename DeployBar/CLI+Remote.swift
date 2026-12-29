@@ -30,6 +30,11 @@ enum RemoteCLI {
             print(r["message"] ?? ""); exit(0)
         }
 
+        if a.contains("--queue") {
+            guard let r = ask(["kind": "queue"], until: ["list"], timeout: 30) else { print("❌ 응답 없음"); exit(1) }
+            print(r["message"] ?? ""); exit(0)
+        }
+
         guard let name = value("--deploy") else {
             print("사용법: DeployBar --deploy <앱> [--bump patch|minor|major] [--check] [--no-wait] [--quiet]"); exit(1)
         }

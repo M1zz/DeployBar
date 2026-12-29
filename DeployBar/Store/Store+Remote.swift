@@ -8,7 +8,7 @@ import Foundation
 // 그걸 둘로 만들면 언젠가 갈라진다. 그래서 요청만 넘기고, 돌리는 건 버튼과 **같은 코드**다.
 //
 // 통로는 DistributedNotificationCenter(같은 사용자 세션 안의 프로세스끼리). 주고받는 것:
-//   요청  kind = ping | ready | deploy   (+ id, app, bump, lane, pull)
+//   요청  kind = ping | ready | queue | deploy   (+ id, app, bump, lane, pull)
 //   답    kind = pong | list | accepted | rejected | done   (+ id, message, log)
 enum RemoteDeploy {
     static let request = Notification.Name("com.leeo.deploybar.remote.request")
@@ -46,6 +46,9 @@ extension Store {
                 await refresh(fresh: false, pull: true)
             }
             replyRemote(id, "list", readyList(pulled: info["pull"] == "1"))
+        case "queue":
+            line = await Task.detached { DeployLine.read() }.value
+            replyRemote(id, "list", queueText())
         case "deploy":
             await remoteDeploy(id, info)
         default:
@@ -73,6 +76,26 @@ extension Store {
             out += ["", "🍎 애플 처리를 기다리는 중 \(finishing.count)개 — \(finishing.values.map(\.title).sorted().joined(separator: ", "))"]
         }
         return out.joined(separator: "\n")
+    }
+
+    /// 배포 줄을 글로 — 창의 '배포 줄' 과 같은 내용. Claude 세션에 묻지 않고 `DeployBar --queue` 로 본다.
+    private func queueText() -> String {
+        func name(_ j: Job) -> String { j.title.components(separatedBy: " · ").dropFirst().joined(separator: " · ") }
+        var out: [String] = []
+        if busy, let job { out.append("🔨 지금 시험 · 빌드: \(name(job))") }
+        let fin = finishing.values.map(name).sorted()
+        if !fin.isEmpty { out += ["🍎 뒤에서 마무리 \(fin.count)건 (업로드 · 애플 처리 · 심사 제출)"] + fin.map { "   · \($0)" } }
+        let waiting = line.waiting.filter { !($0.atFront && busy) }
+        if !waiting.isEmpty {
+            out += ["⏳ 줄 선 배포 \(waiting.count)건"]
+                + waiting.enumerated().map { "   \($0 + 1). \($1.label)\($1.atFront ? " — 빌드 차례 기다림" : "")" }
+        }
+        if !line.finished.isEmpty {
+            out += ["🏁 오늘 끝난 배포 \(line.finished.count)건"] + line.finished.map {
+                "   \($0.kind == .ok ? "✅" : $0.kind == .incomplete ? "⚠️" : "❌") \($0.time) \($0.title) — \($0.note)"
+            }
+        }
+        return out.isEmpty ? "배포 줄이 비어 있습니다 — 도는 것도, 기다리는 것도, 오늘 끝난 것도 없습니다" : out.joined(separator: "\n")
     }
 
     private func remoteDeploy(_ id: String, _ info: [String: String]) async {

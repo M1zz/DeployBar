@@ -55,6 +55,7 @@ extension Store {
                       batch: (index: Int, total: Int, name: String)? = nil,
                       deferStore: Bool = false,
                       platform: Platform? = nil,
+                      holdStoreStage: Bool = false,
                       onUploaded: (() -> Void)? = nil) async -> DeployOutcome {
         job.resetProgress(app: app.name, batch: batch)
         Self.enterPlatform(app, platform)
@@ -106,48 +107,19 @@ extension Store {
             let replaceShots = lane == .appstore && shotRefresh.contains(app.path)
             let res = try await Deployer.deploy(app, lane: lane, versionBump: versionBump,
                                                 replaceShots: replaceShots,
+                                                holdStoreStage: holdStoreStage,
                                                 onLog: onLog, onStage: onStage)
             c.finish(); await consumer.value
             sc.finish(); await stageConsumer.value
             job.lines.append("✅ \(app.name) — v\(res.version) (build \(res.build))")
-            // 배포가 "지금 다시 찍을 때" 로 판정했으면 지시문을 손에 남긴다.
-            // 로그에는 이미 전문이 들어갔고, 여기서는 **나중에 꺼낼 수 있게** 들고 있는다 —
-            // 전체 배포 중이면 클립보드를 앱마다 덮어쓰면 안 되므로 복사는 부르는 쪽이 정한다.
-            // 첫 출시의 사람 몫은 **✕ 로 지울 때까지 남는 배너**로도 알린다.
-            // 로그는 창을 닫으면 찾아 들어가야 하는데, 이건 "다음에 할 일" 이라 눈에 남아야 한다.
-            if !res.humanTodo.isEmpty {
-                humanTodoReady[app.path] = res.humanTodo
-                announce([.init(title: "🙋 \(app.name) — 스토어에 내려면 사람이 할 일 \(res.humanTodo.count)가지",
-                                body: res.humanTodo.map { $0.components(separatedBy: " — ").first ?? $0 }
-                                    .joined(separator: " · ") + " (로그에 자세히 적어 뒀습니다)",
-                                important: true)])
+            // 스토어 단계를 미뤘으면(뒤에 올릴 플랫폼이 남음) 여기서는 넘기고, 올리기가 다 끝난 뒤 runHeldStoreStage 가 잇는다
+            if let later = res.later {
+                heldStoreStage[Self.heldKey(app, platform)] = (later, replaceShots)
+                return .success(version: res.version, build: res.build, store: nil)
             }
-            if let prompt = res.shotPrompt {
-                shotPromptReady[app.path] = prompt
-                announce([.init(title: "📸 \(app.name) 스크린샷 다시 찍을 때",
-                                body: res.shotReason ?? "화면이 바뀌었습니다",
-                                important: false)])
-            }
-            // 릴리즈노트 반영은 Deployer 밖(Store)에서 도므로 여기서 칸을 옮긴다
-            if lane != .check {
-                // 업로드 뒤에 한 번 더. 첫 업로드 전에는 편집 가능한 App Store 버전 자체가
-                // 없어서 배포 전 채우기가 할 일이 없었기 때문이다 — 그 경우는 여기서 채워진다.
-                // 이미 채워진 언어는 건드리지 않으므로(fillEmptyOnly) 두 번 돈다고 덮어쓰지 않는다.
-                job.report(.notesApply, .running, nil)
-                let note = await applyReleaseNotes(app, into: job, when: "업로드 후")
-                job.report(.notesApply, .done, note)
-            } else {
-                job.report(.notesApply, .skipped, "check 모드 — 배포 없음")
-            }
-            // '스크린샷 교체' 를 체크했는데 준비가 덜 됐으면 심사에 내지 않는다.
-            // 옛 그림으로 심사가 시작되면 되돌리는 데 심사가 한 번 더 든다. 체크는 남겨 둔다 —
-            // 그림을 채우고 다시 누르면 그때 교체된다.
-            if let why = res.shotsRefused {
-                job.report(.attach, .skipped, "스크린샷 준비 미완")
-                job.report(.submit, .skipped, why)
+            if let why = await settleStoreStage(app, res.late, lane: lane, replaceShots: replaceShots, into: job) {
                 return .incomplete(version: res.version, build: res.build, reason: why)
             }
-            if replaceShots { shotRefresh.remove(app.path) }   // '이번 배포' 한 번만
             // 빌드 연결 → 심사 제출. 애플 처리를 기다리느라 길게는 수십 분 걸린다.
             // 전체 배포는 앱마다 여기서 기다리면 줄 전체가 멈추므로, 업로드를 다 끝낸 뒤 한꺼번에 한다
             // (그사이 앞 앱들의 처리가 끝나 있어서 대개 기다릴 게 없다).
@@ -233,6 +205,72 @@ extension Store {
     }
 
     // 개별 배포 (원 버튼: 빌드→업로드→언어별 릴리즈노트까지 자동)
+    static func heldKey(_ app: ManagedApp, _ p: Platform?) -> String { "\(app.path)|\(p?.rawValue ?? "")" }
+
+    /// 업로드 뒤 스토어 단계가 낸 것을 받아 마무리한다: 사람 몫 알림 · 스크린샷 지시문 · 릴리즈노트 한 번 더.
+    /// 심사에 내면 안 되는 이유가 있으면 그 이유를 돌려준다.
+    func settleStoreStage(_ app: ManagedApp, _ late: Deployer.Late, lane: Deployer.Lane,
+                          replaceShots: Bool, into job: Job) async -> String? {
+        // 배포가 "지금 다시 찍을 때" 로 판정했으면 지시문을 손에 남긴다.
+        // 로그에는 이미 전문이 들어갔고, 여기서는 **나중에 꺼낼 수 있게** 들고 있는다 —
+        // 전체 배포 중이면 클립보드를 앱마다 덮어쓰면 안 되므로 복사는 부르는 쪽이 정한다.
+        // 첫 출시의 사람 몫은 **✕ 로 지울 때까지 남는 배너**로도 알린다.
+        // 로그는 창을 닫으면 찾아 들어가야 하는데, 이건 "다음에 할 일" 이라 눈에 남아야 한다.
+        if !late.humanTodo.isEmpty {
+            humanTodoReady[app.path] = late.humanTodo
+            announce([.init(title: "🙋 \(app.name) — 스토어에 내려면 사람이 할 일 \(late.humanTodo.count)가지",
+                            body: late.humanTodo.map { $0.components(separatedBy: " — ").first ?? $0 }
+                                .joined(separator: " · ") + " (로그에 자세히 적어 뒀습니다)",
+                            important: true)])
+        }
+        if let prompt = late.shotPrompt {
+            shotPromptReady[app.path] = prompt
+            announce([.init(title: "📸 \(app.name) 스크린샷 다시 찍을 때",
+                            body: late.shotReason ?? "화면이 바뀌었습니다",
+                            important: false)])
+        }
+        // 릴리즈노트 반영은 Deployer 밖(Store)에서 도므로 여기서 칸을 옮긴다
+        if lane != .check {
+            // 업로드 뒤에 한 번 더. 첫 업로드 전에는 편집 가능한 App Store 버전 자체가
+            // 없어서 배포 전 채우기가 할 일이 없었기 때문이다 — 그 경우는 여기서 채워진다.
+            // 이미 채워진 언어는 건드리지 않으므로(fillEmptyOnly) 두 번 돈다고 덮어쓰지 않는다.
+            job.report(.notesApply, .running, nil)
+            let note = await applyReleaseNotes(app, into: job, when: "업로드 후")
+            job.report(.notesApply, .done, note)
+        } else {
+            job.report(.notesApply, .skipped, "check 모드 — 배포 없음")
+        }
+        // '스크린샷 교체' 를 체크했는데 준비가 덜 됐으면 심사에 내지 않는다.
+        // 옛 그림으로 심사가 시작되면 되돌리는 데 심사가 한 번 더 든다. 체크는 남겨 둔다 —
+        // 그림을 채우고 다시 누르면 그때 교체된다.
+        if let why = late.shotsRefused {
+            job.report(.attach, .skipped, "스크린샷 준비 미완")
+            job.report(.submit, .skipped, why)
+            return why
+        }
+        if replaceShots { shotRefresh.remove(app.path) }   // '이번 배포' 한 번만
+        return nil
+    }
+
+    /// 미뤄 둔 스토어 단계(글 · 그림 맞추기)를 돌린다 — 모든 플랫폼을 올린 뒤, 자리를 비운 채로.
+    func runHeldStoreStage(_ app: ManagedApp, platform: Platform?, into job: Job) async -> String? {
+        guard let held = heldStoreStage.removeValue(forKey: Self.heldKey(app, platform)) else { return nil }
+        Self.enterPlatform(app, platform)
+        defer { Self.leavePlatform(app, platform) }
+        var cont: AsyncStream<String>.Continuation!
+        let stream = AsyncStream<String> { cont = $0 }
+        let c = cont!
+        let consumer = Task { for await line in stream { job.lines.append(line) } }
+        var stageCont: AsyncStream<(DeployStage, StageState, String?)>.Continuation!
+        let stageStream = AsyncStream<(DeployStage, StageState, String?)> { stageCont = $0 }
+        let sc = stageCont!
+        let stageConsumer = Task { for await e in stageStream { job.report(e.0, e.1, e.2) } }
+        let late = await held.run({ c.yield($0) }, { sc.yield(($0, $1, $2)) })
+        c.finish(); await consumer.value
+        sc.finish(); await stageConsumer.value
+        return await settleStoreStage(app, late, lane: .appstore, replaceShots: held.replaceShots, into: job)
+    }
+
     // versionBump nil = 안 나간 번호가 있으면 그대로, .next = 새 번호(연도.주.회차)로 배포
     /// onFinish: 끝나고 판정이 정해진 뒤 한 번 (명령줄 배포가 결과를 돌려받는 자리 — Store+Remote)
     /// 앱 하나 배포. 맥을 쓰는 앞부분(시험 · 빌드 · 올리기)이 끝나면 `job` 자리를 비워 다음 배포를 받고,
@@ -270,6 +308,8 @@ extension Store {
                 outcome = await runOneDeploy(app, lane: lane, versionBump: i == 0 ? versionBump : nil, into: job,
                                              batch: p.map { (i + 1, rounds.count, label($0)) },
                                              deferStore: lane == .appstore, platform: p,
+                                             // 뒤에 올릴 플랫폼이 남았으면 스토어 글 · 그림은 다 올린 뒤로 미룬다
+                                             holdStoreStage: lane == .appstore && i < rounds.count - 1,
                                              onUploaded: lane == .appstore && i == rounds.count - 1 ? park : nil)
                 if case .success(let v, let b, _) = outcome, lane == .appstore {
                     uploaded.append((v, b, job.progress, p))
@@ -294,8 +334,13 @@ extension Store {
                         job.lines.append("━━━━━━ \(label(p)) · 스토어 ━━━━━━")
                         job.setQueue(label(p), .running, "심사 제출 중")
                     }
-                    let fin = await finishOnStore(app, version: u.version, build: u.build, into: job, platform: u.platform)
                     let who = u.platform.map { "\($0.rawValue) " } ?? ""
+                    if let why = await runHeldStoreStage(app, platform: u.platform, into: job) {
+                        unfinished.append(who + why)
+                        if let p = u.platform { job.setQueue(label(p), .incomplete, why) }
+                        continue
+                    }
+                    let fin = await finishOnStore(app, version: u.version, build: u.build, into: job, platform: u.platform)
                     notes.append(who + fin.summary)
                     if let why = fin.unfinished { unfinished.append(who + why) }
                     if let p = u.platform {

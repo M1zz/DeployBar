@@ -84,11 +84,8 @@ enum Deployer {
         return false
     }
 
-    struct Result {
-        let version: String
-        let build: Int
-        /// 첫 출시에서 **사람만** 할 수 있는 남은 일. 배포가 끝나는 자리에서 알려 준다 —
-        /// 여기서 안 말하면 사람은 웹에 가 보고서야 제출 버튼이 회색인 걸 알게 된다.
+    /// 업로드 뒤의 스토어 단계(글 · 그림 맞추기, 첫 출시 안내)가 낸 것.
+    struct Late {
         /// 배포 끝에서 "지금이 다시 찍을 때" 로 판정됐을 때의 붙여넣기용 지시문.
         /// 찍는 것은 이 글을 받은 세션(Claude Code)이 한다 — Deployer 는 글만 만든다.
         var shotPrompt: String? = nil
@@ -100,6 +97,15 @@ enum Deployer {
         /// 여기서 안 말하면 사람은 웹에 가 보고서야 제출 버튼이 회색인 걸 알게 된다.
         var humanTodo: [String] = []
     }
+    typealias StoreStage = @Sendable (_ onLog: @escaping @Sendable (String) -> Void,
+                                      _ onStage: @escaping StageReport) async -> Late
+    struct Result {
+        let version: String
+        let build: Int
+        var late = Late()
+        /// 스토어 단계를 미뤘으면 그 일 — 부르는 쪽이 맥을 다 쓴 뒤에 돌린다
+        var later: StoreStage? = nil
+    }
 
     // versionBump: nil = 안 나간 번호가 있으면 그대로, .next = 새 번호(연도.주.회차)로 배포
     /// 단계가 바뀔 때마다 부르는 보고 채널. 로그(무슨 일이 있었나)와 별개로
@@ -108,6 +114,7 @@ enum Deployer {
 
     static func deploy(_ app: ManagedApp, lane: Lane, versionBump: VersionBump? = nil,
                        replaceShots: Bool = false,
+                       holdStoreStage: Bool = false,
                        onLog: @escaping @Sendable (String) -> Void,
                        onStage: @escaping StageReport = { _, _, _ in }) async throws -> Result {
         func begin(_ s: DeployStage) { onStage(s, .running, nil) }
@@ -304,8 +311,8 @@ enum Deployer {
             let shot = await shotStage(app, info: info, lane: lane, replaceShots: replaceShots,
                                    onLog: onLog, onStage: onStage)
             return Result(version: info.marketingVersion, build: Int(info.buildNumber) ?? 0,
-                          shotPrompt: shot?.text, shotReason: shot?.reason,
-                          shotsRefused: shot?.refused)
+                          late: Late(shotPrompt: shot?.text, shotReason: shot?.reason,
+                                     shotsRefused: shot?.refused))
         }
 
         // 1.5) 버전 처리 — 배포 전에 결정한다. 올릴지(버전), 유지할지(빌드만) 여기서 갈린다.
@@ -515,6 +522,7 @@ enum Deployer {
         //    이 판단에 필요한 것(무엇이 바뀐 커밋인지, 이번 버전이 뭘 자랑하는지)은
         //    배포하는 이 자리에 다 모여 있다. 사람이 나중에 체크리스트를 펼쳐 보기를
         //    기다리는 대신, 끝나는 김에 붙여넣을 글까지 만들어 둔다.
+        let storeStage: StoreStage = { onLog, onStage in
         let shot = await shotStage(app, info: info, lane: lane, replaceShots: replaceShots,
                                    onLog: onLog, onStage: onStage)
 
@@ -537,11 +545,17 @@ enum Deployer {
             onLog("   · 언제든 다시 보려면: DeployBar --todo \(app.name)")
         }
 
+        return Late(shotPrompt: shot?.text, shotReason: shot?.reason,
+                    shotsRefused: shot?.refused, humanTodo: humanTodo)
+        }
+
         // 버전은 사용자가 '버전 올리기'를 고를 때만 바뀐다 — 배포 후 자동 증가 없음
-        return Result(version: marketingVersion, build: newBuild,
-                      shotPrompt: shot?.text, shotReason: shot?.reason,
-                      shotsRefused: shot?.refused,
-                      humanTodo: humanTodo)
+        // 뒤에 올릴 플랫폼이 남았으면 스토어 글 · 그림(네트워크뿐, 몇 분)은 부르는 쪽이 나중에 돌린다 —
+        // 여기서 돌리면 그동안 다음 플랫폼의 빌드도, 줄 선 다음 앱도 기다린다.
+        if holdStoreStage {
+            return Result(version: marketingVersion, build: newBuild, later: storeStage)
+        }
+        return Result(version: marketingVersion, build: newBuild, late: await storeStage(onLog, onStage))
     }
 
     /// 배포가 바꾼 번호 파일(VERSION_XCCONFIG · project.pbxproj)만 커밋한다. 사람이 하던 다른 변경은 섞지 않는다.
