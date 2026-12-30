@@ -587,7 +587,7 @@ enum Deployer {
     /// 읽기만 하므로 배포를 실패시키지 않는다 — 여기서 나는 오류로 업로드가 무효가 되면 안 된다.
     ///
     /// replaceShots: 사람이 '이번 배포에서 스크린샷 교체' 를 체크했나.
-    ///   false → 비어 있는 칸만 채운다 (스크린샷은 매번 바꾸는 게 아니다)
+    ///   false → 빈 칸을 채우고, 레포 그림이 스토어와 다른 칸을 바꾼다 (모든 언어가 준비됐을 때만. 덜 됐으면 옛 그림 유지)
     ///   true  → 모든 언어가 준비됐을 때만 기존 그림을 전부 지우고 올린다. 덜 됐으면 아무것도 안 지운다.
     private static func shotStage(_ app: ManagedApp, info: BuildInfo, lane: Lane, replaceShots: Bool,
                                   onLog: @escaping @Sendable (String) -> Void,
@@ -634,6 +634,7 @@ enum Deployer {
             o.text = false; o.ageRating = false; o.attachBuild = false; o.accessibility = false; o.events = false
             o.manualCheck = false; o.createVersion = true
             o.shotMode = replaceShots ? .replaceAll : .fillEmpty
+            o.refreshChangedShots = !replaceShots
             do {
                 let rep = try await StorePublish.run(app, options: o, onLog: onLog)
                 refused = rep.shotsRefused

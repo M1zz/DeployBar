@@ -132,7 +132,7 @@ extension StorePublish {
     private static func iphoneShotType(_ root: String, locale: String, platform: Platform) -> String? {
         guard let dir = shotDir(root) else { return nil }
         let resolved = resolveShots(dir, locales: [locale])
-        let files = resolved.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, locale) }?.value ?? resolved[""] ?? []
+        let files = Locales.pick(resolved, for: locale) ?? resolved[""] ?? []
         return group(files, platform: platform).byType.keys.first { deviceFamily($0) == "iPhone" }
     }
 

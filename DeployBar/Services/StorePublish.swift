@@ -41,6 +41,9 @@ enum StorePublish {
         var replaceShots = false
         /// 그림을 얼마나 손댈지. 배포는 사람이 '이번에 스크린샷 교체' 를 체크했을 때만 지운다.
         var shotMode: ShotMode = .sync
+        /// 레포 그림이 스토어와 다르면 그 기기 칸을 바꾼다 (fillEmpty 와 함께 쓰는 배포 기본값, 스크린샷만).
+        /// 모든 언어가 준비됐을 때만 바꾸고, 덜 됐으면 옛 그림을 두고 배포는 그대로 간다.
+        var refreshChangedShots = false
         /// 우리가 못 하는 것(인앱결제·개인정보 라벨)까지 확인해서 알려 줄지.
         /// 배포 중에는 끈다 — 매 배포마다 같은 줄이 반복되면 로그가 무뎌진다.
         var manualCheck = true
@@ -554,13 +557,14 @@ enum StorePublish {
             onLog("🖼  언어별 폴더가 없어 같은 \(shared.count)장을 \(texts.count)개 언어에 올립니다")
         }
 
-        // 전부 지우기 전에 **모든 언어가 준비됐는지부터** 본다.
+        // 지우기 전에 **모든 언어가 준비됐는지부터** 본다.
         // 반쯤 지우고 멈추면 스토어에 그림 없는 언어가 생기고, 그 상태로는 심사 제출이 안 된다.
-        if options.shotMode == .replaceAll {
+        var refresh = options.refreshChangedShots
+        if options.shotMode == .replaceAll || refresh {
             var problems: [String] = []
             for t in texts {
                 let lang = Locales.displayName(t.locale)
-                let files = resolved.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, t.locale) }?.value ?? shared
+                let files = Locales.pick(resolved, for: t.locale) ?? shared
                 if files.isEmpty { problems.append("\(lang) 그림 없음"); continue }
                 let g = group(files, platform: platform)
                 if !g.skipped.isEmpty { problems.append("\(lang) — \(g.skipped.first!)") }
@@ -569,7 +573,10 @@ enum StorePublish {
                     problems.append("\(lang) \(ShotReport(primary: primary).primaryLabel) 그림 없음")
                 }
             }
-            if !problems.isEmpty {
+            if !problems.isEmpty && options.shotMode != .replaceAll {
+                refresh = false
+                onLog("ℹ️  준비가 덜 된 그림이 있어 이미 있는 스크린샷은 그대로 둡니다 — " + problems.prefix(4).joined(separator: " · "))
+            } else if !problems.isEmpty {
                 let why = "스크린샷 준비가 덜 돼 교체하지 않았습니다 — " + problems.prefix(4).joined(separator: " · ")
                     + (problems.count > 4 ? " 외 \(problems.count - 4)건" : "")
                 report.shotsRefused = why
@@ -577,11 +584,13 @@ enum StorePublish {
                 onLog("⛔️ \(why)")
                 return
             }
-            onLog("🖼  \(texts.count)개 언어 모두 준비됨 — 기존 스크린샷을 지우고 새로 올립니다")
+            if options.shotMode == .replaceAll {
+                onLog("🖼  \(texts.count)개 언어 모두 준비됨 — 기존 스크린샷을 지우고 새로 올립니다")
+            }
         }
 
         for t in texts {
-            let files = resolved.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, t.locale) }?.value ?? shared
+            let files = Locales.pick(resolved, for: t.locale) ?? shared
             guard !files.isEmpty else {
                 report.warnings.append("\(Locales.displayName(t.locale)) 에 올릴 그림이 없습니다")
                 continue
@@ -612,12 +621,12 @@ enum StorePublish {
                     zip(set.shots, sorted).allSatisfy { $0.fileName == $1.lastPathComponent
                         && $0.fileSize == fileSize($1) }
                 } ?? false
-                if same && !options.replaceShots && options.shotMode == .sync {
+                if same && !options.replaceShots && (options.shotMode == .sync || refresh) {
                     report.kept.append("\(Locales.displayName(t.locale)) \(typeLabel(type)) \(sorted.count)장은 이미 같습니다")
                     continue
                 }
-                // 체크 안 한 배포: 이미 그림이 있는 칸은 그대로 둔다 (스크린샷은 매번 바꾸는 게 아니다)
-                if options.shotMode == .fillEmpty, let e = existing, !e.shots.isEmpty {
+                // 그림이 있는 칸은 레포 그림이 바뀌었고 모든 언어가 준비됐을 때만 바꾼다
+                if options.shotMode == .fillEmpty, !refresh, let e = existing, !e.shots.isEmpty {
                     report.kept.append("\(Locales.displayName(t.locale)) \(typeLabel(type)) 기존 \(e.shots.count)장 유지")
                     continue
                 }
@@ -625,9 +634,13 @@ enum StorePublish {
                     report.changed.append("\(Locales.displayName(t.locale)) \(typeLabel(type)) \(sorted.count)장 올리기 (미리보기)")
                     continue
                 }
+                // 배포 중 교체는 새 그림을 먼저 올리고, 다 올라간 뒤에 옛 그림을 지운다 — 실패해도 칸이 비지 않는다.
+                // 한 칸은 열 장까지라, 합쳐서 넘으면 먼저 비울 수밖에 없다.
+                let old = existing?.shots ?? []
+                let swapAfter = refresh && !old.isEmpty && old.count + sorted.count <= 10
                 let setId: String
                 if let e = existing {
-                    for s in e.shots { try? await ASCClient.deleteShot(id: s.id) }
+                    if !swapAfter { for s in e.shots { try? await ASCClient.deleteShot(id: s.id) } }
                     setId = e.id
                 } else if type.hasPrefix("APP_WATCH") {
                     // 빌드에 워치 앱이 없으면 애플이 워치 칸을 거부한다 — 아이폰 그림까지 멈추게 하지 않는다
@@ -646,6 +659,14 @@ enum StorePublish {
                     catch {
                         report.warnings.append("\(f.lastPathComponent) 업로드 실패 — \(reason(error))")
                     }
+                }
+                if swapAfter {
+                    guard ids.count == sorted.count else {
+                        for id in ids { try? await ASCClient.deleteShot(id: id) }
+                        report.warnings.append("\(Locales.displayName(t.locale)) \(typeLabel(type)) 새 그림이 다 올라가지 않아 옛 그림을 그대로 뒀습니다")
+                        continue
+                    }
+                    for s in old { try? await ASCClient.deleteShot(id: s.id) }
                 }
                 try? await ASCClient.orderShots(setId: setId, ids: ids)
                 report.changed.append("\(Locales.displayName(t.locale)) \(typeLabel(type)) \(ids.count)장 업로드")
@@ -1290,11 +1311,10 @@ enum StorePublish {
     /// 그러지 않으면 `watch/ko/` 가 생기는 순간 한국어 칸이 아이폰 공용 벌을 잃는다.
     static func mergeShots(_ a: [String: [URL]], _ b: [String: [URL]]) -> [String: [URL]] {
         func pick(_ m: [String: [URL]], _ loc: String) -> [URL] {
-            m.first { !$0.key.isEmpty && Locales.sameLanguage($0.key, loc) }?.value ?? m[""] ?? []
+            Locales.pick(m, for: loc) ?? m[""] ?? []
         }
         var keys: [String] = []
-        for k in a.keys.sorted() + b.keys.sorted() where !k.isEmpty
-            && !keys.contains(where: { Locales.sameLanguage($0, k) }) { keys.append(k) }
+        for k in a.keys.sorted() + b.keys.sorted() where !k.isEmpty && !keys.contains(k) { keys.append(k) }
         var out: [String: [URL]] = [:]
         let shared = (a[""] ?? []) + (b[""] ?? [])
         if !shared.isEmpty { out[""] = shared }
