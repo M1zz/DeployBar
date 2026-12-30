@@ -159,7 +159,7 @@ enum ProductPages {
         lines += done.map { "🖼  \($0)" }
         do {
             try await ASCClient.submitAlone(appId: appId, platform: platform, rel: "appStoreVersionExperimentV2",
-                                            type: "appStoreVersionExperiments", id: exp.id)
+                                            type: "appStoreVersionExperiments", ids: [exp.id])
             lines.append("📮 실험을 심사에 냈습니다 — 승인되면 `--ppo \(app.name) --start \(treatmentDir)` 를 한 번 더 부르면 시작합니다")
         } catch {
             lines.append("⚠️  실험을 심사에 내지 못했습니다: \(StorePublish.reason(error))")
@@ -263,24 +263,40 @@ enum ProductPages {
         let pages = readPages(app.path, locales: r.locales)
         if pages.isEmpty { return ["\(cppRoot)/<slug>/page.md 가 없습니다"] }
         var out: [String] = []
+        var ready: [String] = []   // 심사에 낼 수 있는 페이지 버전
         for pg in pages {
             out.append("── \(pg.slug) · '\(pg.name)'")
             if !pg.errors.isEmpty { out += pg.errors.map { "   ❌ \($0)" }; continue }
-            do { out += try await syncPage(pg, appId: appId, platform: platform, check: check, submit: submit).map { "   \($0)" } }
-            catch { out.append("   ❌ \(StorePublish.reason(error))") }
+            do {
+                let r = try await syncPage(pg, appId: appId, platform: platform, check: check)
+                out += r.lines.map { "   \($0)" }
+                if let v = r.editable { ready.append(v) }
+            } catch { out.append("   ❌ \(StorePublish.reason(error))") }
+        }
+        // 한 묶음으로 낸다 — 따로 내면 첫 페이지의 심사가 끝날 때까지 나머지가 막힌다
+        if submit, !check, !ready.isEmpty {
+            do {
+                try await ASCClient.submitAlone(appId: appId, platform: platform, rel: "appCustomProductPageVersion",
+                                                type: "appCustomProductPageVersions", ids: ready)
+                out.append("📮 맞춤형 페이지 \(ready.count)개를 심사에 냈습니다")
+            } catch { out.append("⚠️  심사에 내지 못했습니다: \(StorePublish.reason(error))") }
         }
         return out
     }
 
-    private static func syncPage(_ pg: Page, appId: String, platform: Platform, check: Bool, submit: Bool) async throws -> [String] {
+    private static let sameAsRepo = "스토어가 레포와 같습니다"
+
+    /// editable: 심사에 낼 수 있는 버전. 심사 중이거나 바뀐 게 없으면 nil.
+    private static func syncPage(_ pg: Page, appId: String, platform: Platform, check: Bool) async throws -> (lines: [String], editable: String?) {
         var out: [String] = []
         var warnings: [String] = []
         let locs = pg.locales.keys.sorted()
         let pages = try await ASCClient.customPages(appId: appId)
         var page = pages.first { $0.s("name") == pg.name }
         var versionId: String?
+        var editable: String?
         if page == nil {
-            if check { return ["새 맞춤형 페이지 · \(locs.count)개 언어 · 그림 \(pg.shots.values.map(\.count).reduce(0, +))장 (미리보기)"] }
+            if check { return (["새 맞춤형 페이지 · \(locs.count)개 언어 · 그림 \(pg.shots.values.map(\.count).reduce(0, +))장 (미리보기)"], nil) }
             // 페이지는 버전 · 언어를 같은 요청 안에서 만들어야 한다 (included 의 ${…} 임시 id)
             let locIncl: [[String: Any]] = locs.enumerated().map { i, loc in
                 var a: [String: Any] = ["locale": loc]
@@ -298,18 +314,25 @@ enum ProductPages {
             ], included: [ver] + locIncl)
             out.append("✅ 맞춤형 페이지 만듦 \(page?.id ?? "?")")
         }
-        guard let page else { return out + ["❌ 페이지를 만들지 못했습니다"] }
+        guard let page else { return (out + ["❌ 페이지를 만들지 못했습니다"], nil) }
         let versions = try await ASCClient.customPageVersions(pageId: page.id)
         if let v = versions.first(where: { cppEditable.contains($0.s("state") ?? "") }) {
             versionId = v.id
+            editable = v.id
+        } else if let v = versions.first(where: { ["WAITING_FOR_REVIEW", "IN_REVIEW"].contains($0.s("state") ?? "") }) {
+            return (out + ["심사 중(\(v.s("state") ?? "?")) — 끝날 때까지 건드리지 않습니다"], nil)
         } else if check {
-            out.append("판매 중 버전(\(versions.first?.s("state") ?? "?"))은 고칠 수 없어, 바뀐 게 있으면 새 버전을 만듭니다 (미리보기)")
+            versionId = (versions.first { $0.s("state") == "APPROVED" } ?? versions.first)?.id   // 지금 나가 있는 것과 견준다
         } else {
+            // 바뀐 게 없으면 새 버전을 만들지 않는다
+            let dry = try await syncPage(pg, appId: appId, platform: platform, check: true)
+            if dry.lines.first == sameAsRepo { return dry }
             versionId = try await ASCClient.send("POST", "/v1/appCustomProductPageVersions", [
                 "type": "appCustomProductPageVersions",
                 "attributes": pg.deepLink.map { ["deepLink": $0] } ?? [:],
                 "relationships": ["appCustomProductPage": ASCClient.link("appCustomProductPages", page.id)],
             ])?.id
+            editable = versionId
             out.append("새 버전 만듦 (고칠 수 있는 버전이 없었습니다)")
         }
         if let vid = versionId {
@@ -371,17 +394,10 @@ enum ProductPages {
                 out.append("공개 \(want ? "켬" : "끔")")
             }
         }
-        if out.isEmpty { out.append("스토어가 레포와 같습니다") }
+        if out.isEmpty { out.append(sameAsRepo) }
         if let u = page.s("url") { out.append("주소: \(u)") }
         out += Array(Set(warnings)).sorted().map { "⚠️  \($0)" }
-        if submit, !check, let vid = versionId {
-            do {
-                try await ASCClient.submitAlone(appId: appId, platform: platform, rel: "appCustomProductPageVersion",
-                                                type: "appCustomProductPageVersions", id: vid)
-                out.append("📮 심사에 냈습니다")
-            } catch { out.append("⚠️  심사에 내지 못했습니다: \(StorePublish.reason(error))") }
-        }
-        return out
+        return (out, editable)
     }
 
     /// 배포의 심사 제출에 같이 싣기 — 레포에 있는 페이지 중 아직 심사 전인 버전만. 실은 항목 id 들.

@@ -101,12 +101,12 @@ extension ASCClient {
 
     /// 버전 없이 그 하나만 심사에 낸다. 이미 열린 묶음이 있으면 **건드리지 않고** 이유를 던진다 —
     /// 남이 만들다 만 묶음에 넣고 내면 그 안의 버전까지 같이 심사로 간다.
-    static func submitAlone(appId: String, platform: Platform, rel: String, type: String, id: String) async throws {
+    static func submitAlone(appId: String, platform: Platform, rel: String, type: String, ids: [String]) async throws {
         if let open = try await openSubmission(appId: appId, platform: platform) {
             throw APIError(status: 0, body: "이미 열린 심사 묶음이 있습니다(\(open.state)) — 다음 배포의 심사 제출에 같이 실립니다")
         }
         let sid = try await createSubmission(appId: appId, platform: platform)
-        try await addSubmissionItem(submissionId: sid, rel: rel, type: type, id: id)
+        for id in ids { try await addSubmissionItem(submissionId: sid, rel: rel, type: type, id: id) }
         try await submit(submissionId: sid)
     }
 

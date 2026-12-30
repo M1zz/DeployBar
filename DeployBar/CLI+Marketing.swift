@@ -94,7 +94,7 @@ extension CLI {
                     if a.contains("--submit"), !check, let id = o.eventId, o.warnings.isEmpty,
                        AppEvent.submittableStates.contains(o.state ?? "") {
                         do {
-                            try await ASCClient.submitAlone(appId: appId, platform: info.platform, rel: "appEvent", type: "appEvents", id: id)
+                            try await ASCClient.submitAlone(appId: appId, platform: info.platform, rel: "appEvent", type: "appEvents", ids: [id])
                             print("📮 이벤트를 심사에 냈습니다")
                         } catch { print("⚠️  심사에 내지 못했습니다: \(StorePublish.reason(error))") }
                     } else if !check, o.eventId != nil {
