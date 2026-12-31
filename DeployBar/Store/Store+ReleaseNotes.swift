@@ -79,18 +79,18 @@ extension Store {
             // 못 만든 것만 이유와 함께 말한다.
             let resolved = AppRepo.resolve(app)
             let declared = resolved.locales
-            var unlisted = declared.filter { want in !target.localeCodes.contains { StorePublish.covers($0, want) } }
+            var unlisted = declared.filter { want in !target.localeCodes.contains { StorePublish.covers($0, want, among: declared) } }
             if !unlisted.isEmpty,
                let bundleId = try? AppRepo.buildSettings(resolved).bundleId,
                let appId = try await ASCClient.appId(bundleId: bundleId) {
-                let res = await StorePublish.addLanguages(appId: appId, versionId: target.versionId, want: unlisted,
+                let res = await StorePublish.addLanguages(appId: appId, versionId: target.versionId, want: unlisted, declared: declared,
                                                           meta: StoreMeta.read(app.path, locales: declared))
                 if !res.added.isEmpty {
                     job.lines.append("🌐 App Store 페이지에 언어를 추가했습니다: \(res.added.map { Locales.displayName($0) }.joined(separator: ", "))")
                     if let fresh = try await ReleaseNotes.editableVersionAndLocales(app) { target = fresh }
                 }
                 for f in res.failed { job.lines.append("   ⚠️ \(f)") }
-                unlisted = declared.filter { want in !target.localeCodes.contains { StorePublish.covers($0, want) } }
+                unlisted = declared.filter { want in !target.localeCodes.contains { StorePublish.covers($0, want, among: declared) } }
             }
             // 첫 출시에는 '이 버전의 새로운 기능' 칸이 없다 — 번역해 올려도 애플이 409 로 거절한다.
             // 언어 페이지는 위에서 이미 만들었다 (스토어 글과 그림이 그 페이지에 들어간다).

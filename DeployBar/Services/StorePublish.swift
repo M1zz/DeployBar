@@ -348,12 +348,13 @@ enum StorePublish {
         // App Store 페이지에 없는 언어 — 만들 수 있으면 먼저 만든다.
         // (여태 "웹에서 언어를 추가하세요" 로 남겨 두던 자리다)
         var texts = try await ASCClient.storeTexts(versionId: version.id)
-        let missing = meta.entries.keys.sorted().filter { loc in !texts.contains { covers($0.locale, loc) } }
+        let missing = meta.entries.keys.sorted().filter { loc in !texts.contains { covers($0.locale, loc, among: Array(meta.entries.keys)) } }
         if !missing.isEmpty {
             if options.dryRun {
                 for loc in missing { report.changed.append("\(Locales.displayName(loc)) 페이지 추가 (미리보기)") }
             } else {
-                let res = await addLanguages(appId: appId, versionId: version.id, want: missing, meta: meta)
+                let res = await addLanguages(appId: appId, versionId: version.id, want: missing,
+                                             declared: Array(meta.entries.keys), meta: meta)
                 for loc in res.added { report.changed.append("\(Locales.displayName(loc)) 스토어 페이지 추가") }
                 report.warnings += res.failed
                 if !res.added.isEmpty { texts = try await ASCClient.storeTexts(versionId: version.id) }
@@ -424,7 +425,7 @@ enum StorePublish {
         // 먼저 앱 정보가 아예 없는 언어를 만든다 (이름이 필수 칸이라 이름을 적은 언어만)
         for (loc, entry) in meta.entries.sorted(by: { $0.key < $1.key }) {
             guard entry.name != nil || entry.subtitle != nil || entry.privacyPolicyUrl != nil else { continue }
-            if infos.contains(where: { Locales.sameLanguage($0.locale, loc) }) { continue }
+            if infos.contains(where: { covers($0.locale, loc, among: Array(meta.entries.keys)) }) { continue }
             guard let name = entry.name else {
                 report.warnings.append("\(Locales.displayName(loc)) 앱 정보가 없어 부제·URL 을 넣을 곳이 없습니다 — APPSTORE.md 에 `### 이름` 을 적으면 만들어 줍니다")
                 continue
@@ -811,13 +812,16 @@ enum StorePublish {
     /// `en` 처럼 언어만 적었으면 그 언어 페이지 아무것이나, `en-GB` 처럼 지역까지 적었으면 **그 로케일**이어야 한다.
     /// 같은 언어로만 보면 en-US 가 있다는 이유로 en-GB 페이지가 영영 안 생긴다
     /// (영국 · 한국 · 유럽 대부분이 영어(영국) 칸을 색인한다. 미국 칸은 거기서 안 읽힌다).
-    static func covers(_ have: String, _ want: String) -> Bool {
-        Locales.language(want) == want
-            ? Locales.sameLanguage(have, want)
-            : have.caseInsensitiveCompare(Locales.ascCode(want)) == .orderedSame
+    /// 거꾸로도 같다: 레포가 `en` 과 `en-GB` 를 다 적었으면(`declared`) 영국 페이지는 en-GB 의 것이지 `en` 의 것이 아니다.
+    /// 그걸 `en` 으로 쳐서 영어(미국) 페이지가 안 생기고 기본 언어도 한국어에 머물렀다 (오늘의 주접, 2026-12-31).
+    static func covers(_ have: String, _ want: String, among declared: [String]) -> Bool {
+        func isPage(of loc: String) -> Bool { have.caseInsensitiveCompare(Locales.ascCode(loc)) == .orderedSame }
+        if isPage(of: want) { return true }
+        guard Locales.language(want) == want, Locales.sameLanguage(have, want) else { return false }
+        return !declared.contains(where: isPage)
     }
 
-    static func addLanguages(appId: String, versionId: String, want: [String],
+    static func addLanguages(appId: String, versionId: String, want: [String], declared: [String],
                              meta: StoreMeta.Found?) async -> LanguageResult {
         var out = LanguageResult()
         guard !want.isEmpty else { return out }
@@ -830,11 +834,11 @@ enum StorePublish {
             var infos = try await ASCClient.infoTexts(appInfoId: appInfo.id)
             // 이름을 안 적은 언어는 기본 언어(한국어가 있으면 한국어)의 앱 이름을 빌린다 — 이름은 필수 칸이다
             let fallbackName = (infos.first { Locales.isKorean($0.locale) } ?? infos.first)?.name
-            for loc in want where !texts.contains(where: { covers($0.locale, loc) }) {
+            for loc in want where !texts.contains(where: { covers($0.locale, loc, among: declared) }) {
                 let code = Locales.ascCode(loc)
                 let label = Locales.displayName(loc)
                 do {
-                    if !infos.contains(where: { covers($0.locale, loc) }) {
+                    if !infos.contains(where: { covers($0.locale, loc, among: declared) }) {
                         let written = meta.flatMap { StoreMeta.entry(for: code, in: $0.entries) }?.entry.name
                         guard let name = written ?? fallbackName, !name.isEmpty else {
                             out.failed.append("\(label) 추가 실패 — 앱 이름이 없습니다 · APPSTORE.md 의 이 언어 절에 `### 이름` 을 적으세요")

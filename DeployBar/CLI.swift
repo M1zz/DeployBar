@@ -76,6 +76,7 @@ enum CLI {
       --selftest-version         배포가 버전 번호를 스토어에 맞춰 정하는 규칙 검증
       --selftest-keywords        키워드를 레포 값으로 바꿀지 정하는 비교 규칙 검증
       --selftest-platform        플랫폼 이름 · 그림과 영상 규격 · 개인정보 본문 칸을 가르는 규칙 검증
+      --selftest-locales         스토어 페이지가 레포의 어느 언어 자리를 채우는지 가르는 규칙 검증
       --selftest-a11y            `## 손쉬운 사용` 절을 읽는 규칙 검증 (모르는 기기·키는 줄 번호와 함께 오류)
       --help                     이 안내
     """
@@ -86,7 +87,7 @@ enum CLI {
     static let known: Set<String> = Set<String>([
         "--status", "--pull", "--audit", "--doctor", "--builds", "--versions", "--prompt", "--template", "--write",
         "--notes", "--reponotes", "--check", "--verbose", "--shots", "--video", "--creative", "--logs",
-        "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords", "--selftest-platform",
+        "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords", "--selftest-platform", "--selftest-locales",
         "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--videos-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
         "--shotplan", "--todo", "--prepare", "--lang", "--storetext",
         "--ready", "--queue", "--deploy", "--bump", "--no-wait", "--quiet", "--timeout",
@@ -313,6 +314,33 @@ enum CLI {
         print(bad == 0 ? "\n전부 통과" : "\n실패 \(bad)건")
         exit(bad == 0 ? 0 : 1)
     }
+    // 언어 자리 규칙 검증: DeployBar --selftest-locales
+    //
+    // 지키려는 것: `en` 과 `en-GB` 를 다 적은 앱은 두 페이지를 다 갖는다. `en` 만 적은 앱에 있던 페이지로 충분하면 더 만들지 않는다.
+    if CommandLine.arguments.contains("--selftest-locales") {
+        let cases: [(String, String, String, [String], Bool)] = [
+            ("en 과 en-GB 를 다 적음: 영국 페이지는 en 이 아니다", "en-GB", "en", ["ko", "en", "en-GB"], false),
+            ("en 과 en-GB 를 다 적음: 미국 페이지가 en", "en-US", "en", ["ko", "en", "en-GB"], true),
+            ("en-GB 는 영국 페이지", "en-GB", "en-GB", ["en", "en-GB"], true),
+            ("en-GB 는 미국 페이지로 안 된다", "en-US", "en-GB", ["en", "en-GB"], false),
+            ("en 만 적음: 있던 영국 페이지로 충분", "en-GB", "en", ["ko", "en"], true),
+            ("en-US 와 en-GB 를 적음", "en-GB", "en-US", ["en-US", "en-GB"], false),
+            ("es 만 적음: 멕시코 페이지로 충분", "es-MX", "es", ["es"], true),
+            ("es 와 es-MX 를 다 적음", "es-MX", "es", ["es", "es-MX"], false),
+            ("ko 는 ko", "ko", "ko", ["ko", "en"], true),
+            ("nb 는 스토어의 no", "no", "nb", ["nb"], true),
+            ("다른 언어", "ja", "en", ["en"], false),
+        ]
+        var bad = 0
+        for (name, have, want, declared, expect) in cases {
+            let got = StorePublish.covers(have, want, among: declared)
+            if got != expect { bad += 1 }
+            print("\(got == expect ? "✅" : "❌") \(name) → \(got ? "채움" : "못 채움") (기대 \(expect ? "채움" : "못 채움"))")
+        }
+        print(bad == 0 ? "\n전부 통과" : "\n실패 \(bad)건")
+        exit(bad == 0 ? 0 : 1)
+    }
+
     // 키워드 비교 규칙 검증: DeployBar --selftest-keywords
     //
     // 지키려는 것 둘: 레포에 키워드가 없으면 스토어 값을 절대 건드리지 않고,

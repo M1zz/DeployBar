@@ -81,7 +81,7 @@ enum Status {
                     // 아무 말도 안 하면 "영어 노트를 썼는데 왜 안 나오지" 를 알 길이 없다.
                     let listed = n.filled + n.missing
                     st.notesUnlistedLocales = r.locales.filter { want in
-                        !listed.contains { Locales.sameLanguage($0, want) }
+                        !listed.contains { StorePublish.covers($0, want, among: r.locales) }
                     }
                 } else {
                     st.notesUncheckable = true   // 편집 가능한 버전이 아직 없음 (첫 업로드 전)
