@@ -152,11 +152,13 @@ enum Status {
         let rejected = st.reviewState.map(ASCState.isRejected) ?? false
         // 첫 출시 — 스토어에 빈 버전만 만들어 두고 빌드는 한 번도 올리지 않았다. 그 버전 번호는 '나간 버전' 이 아니다.
         // (없으면 로컬 v1.0 = 스토어 v1.0 으로 읽어 "올릴 변경 없음" 으로 잠겼다. 조주기능사실기 1.0)
-        let neverUploaded = st.ascError == nil && st.liveVersion != nil
-            && st.liveState != "READY_FOR_SALE" && st.ascBuild == nil
+        // 시험 삼아 올린 빌드(TestFlight)가 있어도 그 버전에 붙은 게 아니면 마찬가지다
+        // (영단어게임: 0.1 빌드 하나 때문에 빈 v1.0 보다 "로컬이 스토어보다 낮음" 으로 잠겼다, 2026-12-31).
+        let neverShipped = Self.neverShipped(storeVersion: st.liveVersion, storeState: st.liveState, uploadedBuild: st.ascBuild,
+                                             editableHasBuild: st.editableHasBuild, asked: st.ascError == nil)
         if st.dirty { st.state = .dev }
         // 기준점이 있으면 변경만 본다. 번호만 올린 커밋도 앱에 들어가는 파일(xcconfig·pbxproj)이라 변경으로 잡힌다.
-        else if base != nil ? (commitsAhead || rejected) : (verAhead || buildAhead || rejected || neverUploaded) { st.state = .ready }
+        else if base != nil ? (commitsAhead || rejected) : (verAhead || buildAhead || rejected || neverShipped) { st.state = .ready }
         else { st.state = .deployed }
 
         st.prepGaps = await DeployPrep.audit(app, known: known).gaps
@@ -165,6 +167,13 @@ enum Status {
         // 상태가 정해진 뒤에 준비 체크리스트를 만든다 (판정 결과를 그대로 쓴다)
         st.readiness = Readiness.evaluate(app, status: st)
         return st
+    }
+
+    /// 한 번도 나간 적 없는 앱인가 — 판매 중인 버전이 없고, 스토어의 버전은 빌드가 붙지 않은 빈 칸이다.
+    static func neverShipped(storeVersion: String?, storeState: String?, uploadedBuild: String?,
+                             editableHasBuild: Bool?, asked: Bool) -> Bool {
+        asked && storeVersion != nil && storeState != "READY_FOR_SALE"
+            && (uploadedBuild == nil || editableHasBuild == false)
     }
 
     /// 한 플랫폼의 버전 목록 → 카드 한 줄 (판매 중 버전과 진행 중 버전).

@@ -236,6 +236,21 @@ enum CLI {
             if !ok { bad += 1 }
             print("\(ok ? "✅" : "❌") \(name) — \(got.map { "\($0)" } ?? "항목 없음") (기대: \(expect))")
         }
+        // 첫 출시 앱을 '이미 나간 앱' 으로 읽어 잠그지 않는다 — (스토어 버전, 상태, 올라간 빌드, 그 버전에 붙었나, 물어봤나)
+        let first: [(String, String?, String?, String?, Bool?, Bool, Bool)] = [
+            ("빈 1.0 · 올린 빌드 없음: 첫 출시", "1.0", "PREPARE_FOR_SUBMISSION", nil, false, true, true),
+            ("빈 1.0 · 시험 빌드만 올라감: 첫 출시", "1.0", "PREPARE_FOR_SUBMISSION", "1", false, true, true),
+            ("빌드가 붙은 버전: 올릴 것 없음", "1.0", "PREPARE_FOR_SUBMISSION", "1", true, true, false),
+            ("첫 심사 대기 중", "1.0", "WAITING_FOR_REVIEW", "1", nil, true, false),
+            ("이미 판매 중", "1.0", "READY_FOR_SALE", "1", nil, true, false),
+            ("판매 중 + 빈 새 버전", "1.0", "READY_FOR_SALE", "1", false, true, false),
+            ("스토어에 못 물어봄", "1.0", "PREPARE_FOR_SUBMISSION", nil, nil, false, false),
+        ]
+        for (name, v, state, build, attached, asked, expect) in first {
+            let got = Status.neverShipped(storeVersion: v, storeState: state, uploadedBuild: build, editableHasBuild: attached, asked: asked)
+            if got != expect { bad += 1 }
+            print("\(got == expect ? "✅" : "❌") \(name) → \(got ? "첫 출시" : "아님") (기대: \(expect ? "첫 출시" : "아님"))")
+        }
         print(bad == 0 ? "\n전부 통과 (기준 앱: \(app.name))" : "\n실패 \(bad)건")
         exit(bad == 0 ? 0 : 1)
     }
