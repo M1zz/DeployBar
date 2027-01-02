@@ -286,11 +286,14 @@ extension Store {
         let job = Job(title: "\(laneLabel(lane)) · \(app.name)")
         self.job = job
         Task {
-            let rounds = only.map { [$0] } ?? Self.rounds(app)
+            // 앞 버전이 심사 중인 플랫폼은 빌드하기 전에 뺀다 — 올려도 애플이 새 버전을 거절한다(HTTP 409)
+            let plan = only == nil ? await Self.splitRounds(app, lane: lane) : (run: [only], skip: [])
+            let rounds = plan.run
             var outcome: DeployOutcome = .failure("시작하지 못했습니다")
             var uploaded: [(version: String, build: Int, progress: DeployProgress?, platform: Platform?)] = []
             let label = { (p: Platform) in "\(app.name) · \(p.rawValue)" }
             job.queue = rounds.count > 1 ? rounds.compactMap { $0.map { .init(label: label($0)) } } : []
+            hold(app, plan.skip, into: job)
             // 맥을 쓰는 일이 끝나면 자리를 비운다: 마지막 플랫폼의 업로드가 시작된 순간.
             // 그 뒤(업로드 · 스토어 글 · 그림 · 태그 · 애플 처리 · 심사 제출)는 네트워크뿐이라 다음 앱의 빌드와 겹쳐도 된다.
             let park = { [weak self] in
@@ -344,9 +347,11 @@ extension Store {
                     notes.append(who + fin.summary)
                     if let why = fin.unfinished { unfinished.append(who + why) }
                     if let p = u.platform {
+                        if fin.unfinished == nil { HeldPlatform.remove(path: app.path, platform: p.rawValue) }
                         job.setQueue(label(p), fin.unfinished == nil ? .done : .incomplete, fin.unfinished ?? fin.summary)
                     }
                 }
+                if !plan.skip.isEmpty { notes.append(HeldPlatform.note(plan.skip)) }
                 if case .success = outcome, let last = uploaded.last {
                     outcome = unfinished.isEmpty
                         ? .success(version: last.version, build: last.build, store: notes.joined(separator: " · "))
@@ -443,7 +448,10 @@ extension Store {
                 // PLATFORM 이 둘 이상인 앱은 플랫폼마다 한 바퀴 — 한 바퀴가 실패하면 그 앱의 나머지는 돌지 않는다
                 var counted = false
                 var failed = false
-                for p in Self.rounds(app) {
+                let plan = await Self.splitRounds(app, lane: lane)
+                hold(app, plan.skip, into: job)
+                for (p, _) in plan.skip { job.setQueue("\(app.name) · \(p.rawValue)", .skipped, "앞 버전 심사 뒤에") }
+                for p in plan.run {
                     let label = p.map { "\(app.name) · \($0.rawValue)" } ?? app.name
                     job.lines.append("")
                     job.lines.append("━━━━━━ [\(i + 1)/\(targets.count)] \(label) ━━━━━━")
@@ -492,6 +500,7 @@ extension Store {
                                                   platform: u.platform)
                     storeLines.append("\(label): \(fin.summary)")
                     if let why = fin.unfinished { unfinished.append("\(label): \(why)") }
+                    else if let p = u.platform { HeldPlatform.remove(path: u.app.path, platform: p.rawValue) }
                     job.setQueue(label, fin.unfinished == nil ? .done : .incomplete, fin.unfinished ?? fin.summary)
                 }
             }

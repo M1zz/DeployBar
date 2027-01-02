@@ -254,6 +254,7 @@ final class Store: ObservableObject {
                 guard let self else { return }
                 if self.job?.running == true { continue }   // 배포 중에는 건드리지 않는다
                 await self.refresh(fresh: false)
+                self.resumeHeld()   // 심사가 끝난 플랫폼이 있으면 이어서 낸다
             }
         }
     }

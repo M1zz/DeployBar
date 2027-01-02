@@ -34,6 +34,7 @@ enum CLI {
       --audit                    무엇이 관리되고, 무엇이 왜 빠졌나
       --doctor [앱]              배포 규칙 점검
       --builds <앱>              올린 빌드가 App Store Connect 에 도착했나
+      --held                     앞 버전이 심사 중이라 건너뛴 플랫폼 — 심사가 끝나면 이어서 낸다 (읽기만)
       --versions <앱>            플랫폼별 스토어 버전 상태 (한 플랫폼만 막힐 때 무엇에 걸렸는지 본다)
       --prompt <앱>              잠김 해결 지시문 (UI 의 [해결 프롬프트] 와 같은 글)
       --template <앱> [--write]  설치될 deploy.env·predeploy.sh 미리보기 (--write 로 실제 설치)
@@ -76,6 +77,7 @@ enum CLI {
       --selftest-version         배포가 버전 번호를 스토어에 맞춰 정하는 규칙 검증
       --selftest-keywords        키워드를 레포 값으로 바꿀지 정하는 비교 규칙 검증
       --selftest-platform        플랫폼 이름 · 그림과 영상 규격 · 개인정보 본문 칸을 가르는 규칙 검증
+      --selftest-held            심사 중인 플랫폼을 건너뛰고 이어 내는 규칙 검증
       --selftest-locales         스토어 페이지가 레포의 어느 언어 자리를 채우는지 가르는 규칙 검증
       --selftest-a11y            `## 손쉬운 사용` 절을 읽는 규칙 검증 (모르는 기기·키는 줄 번호와 함께 오류)
       --help                     이 안내
@@ -85,7 +87,7 @@ enum CLI {
     /// 사용법을 말하고 끝낸다 — 에이전트가 `--help` 나 옛 빌드에 없는 명령으로 부를 때마다
     /// 창 달린 앱이 하나씩 더 뜨고 있었다. (Xcode 가 넘기는 `-NS…` 같은 한 줄 인자는 건드리지 않는다)
     static let known: Set<String> = Set<String>([
-        "--status", "--pull", "--audit", "--doctor", "--builds", "--versions", "--prompt", "--template", "--write",
+        "--status", "--pull", "--audit", "--doctor", "--builds", "--versions", "--held", "--selftest-held", "--prompt", "--template", "--write",
         "--notes", "--reponotes", "--check", "--verbose", "--shots", "--video", "--creative", "--logs",
         "--selftest-changes", "--selftest-lock", "--selftest-version", "--selftest-keywords", "--selftest-platform", "--selftest-locales",
         "--storemeta", "--publish", "--dry-run", "--overwrite", "--replace-shots", "--text-only", "--videos-only", "--autowrite", "--no-commit", "--attach", "--submit", "--release", "--pushnotes",
@@ -356,6 +358,42 @@ enum CLI {
         exit(bad == 0 ? 0 : 1)
     }
 
+    // 심사 중인 플랫폼 건너뛰기 규칙 검증: DeployBar --selftest-held
+    //
+    // 지키려는 것: 애플이 받지 않을 플랫폼은 빌드하지 않고, 못 물어본 플랫폼은 건너뛰지 않으며,
+    // 심사가 끝난 뒤 같은 코드일 때만 이어서 낸다.
+    if CommandLine.arguments.contains("--selftest-held") {
+        var bad = 0
+        func check(_ name: String, _ ok: Bool) { if !ok { bad += 1 }; print("\(ok ? "✅" : "❌") \(name)") }
+        func split(_ r: [Platform?], _ s: [Platform: String]) -> String {
+            let x = HeldPlatform.split(r, submitted: s)
+            return x.run.map { $0?.rawValue ?? "-" }.joined(separator: ",") + "|" + x.skip.map { $0.0.rawValue }.joined(separator: ",")
+        }
+        check("심사 중인 맥판만 뺀다", split([.iOS, .macOS, .visionOS], [.macOS: "1"]) == "iOS,visionOS|macOS")
+        check("둘 다 심사 중이면 아이폰만", split([.iOS, .macOS, .visionOS], [.macOS: "1", .visionOS: "1"]) == "iOS|macOS,visionOS")
+        check("대표 플랫폼은 빼지 않는다", split([.iOS, .macOS], [.iOS: "1"]) == "iOS,macOS|")
+        check("못 물어봤으면 그대로 돈다", split([.iOS, .macOS], [:]) == "iOS,macOS|")
+        check("플랫폼이 하나인 앱은 그대로", split([nil], [:]) == "-|")
+        let now = Date()
+        var h = HeldPlatform(path: "/tmp/A", platform: "macOS", blocking: "2026.53.1", since: now)
+        func dropped(_ s: HeldPlatform.Step) -> Bool { if case .drop = s { return true }; return false }
+        check("심사 대기 — 기다린다", h.step(live: "2026.52.1", review: "WAITING_FOR_REVIEW", changed: false) == .wait)
+        check("출시 대기 — 기다린다", h.step(live: "2026.52.1", review: "PENDING_DEVELOPER_RELEASE", changed: false) == .wait)
+        check("심사 중이면 코드가 바뀌어도 아직 정하지 않는다", h.step(live: nil, review: "IN_REVIEW", changed: true) == .wait)
+        check("출시됨 — 이어서 낸다", h.step(live: "2026.53.1", review: nil, changed: false) == .go)
+        check("첫 출시도 이어서 낸다", h.step(live: nil, review: nil, changed: false) == .go)
+        check("새 버전 칸만 열려 있음 — 이어서 낸다", h.step(live: "2026.53.1", review: "PREPARE_FOR_SUBMISSION", changed: false) == .go)
+        check("거부됨 — 내지 않고 알린다", dropped(h.step(live: nil, review: "REJECTED", changed: false)))
+        check("더 높은 버전이 이미 나감 — 조용히 뺀다", h.step(live: "2026.53.2", review: nil, changed: false) == .drop(nil))
+        check("코드가 바뀜 — 내지 않는다", dropped(h.step(live: "2026.53.1", review: nil, changed: true)))
+        h.attempts = 1; h.lastAttempt = now
+        check("방금 시도함 — 기다린다", h.step(live: "2026.53.1", review: nil, changed: false, now: now) == .wait)
+        check("세 시간 뒤 한 번 더", h.step(live: "2026.53.1", review: nil, changed: false, now: now.addingTimeInterval(4 * 3600)) == .go)
+        h.attempts = 2
+        check("두 번 실패 — 그만두고 알린다", dropped(h.step(live: "2026.53.1", review: nil, changed: false, now: now.addingTimeInterval(9 * 3600))))
+        print(bad == 0 ? "\n전부 통과" : "\n실패 \(bad)건")
+        exit(bad == 0 ? 0 : 1)
+    }
     // 키워드 비교 규칙 검증: DeployBar --selftest-keywords
     //
     // 지키려는 것 둘: 레포에 키워드가 없으면 스토어 값을 절대 건드리지 않고,
@@ -473,6 +511,16 @@ enum CLI {
         exit(0)
     }
     // 업로드한 빌드가 App Store Connect 에 도착했나: DeployBar --builds 앱이름
+    // 심사 중이라 건너뛴 플랫폼: DeployBar --held
+    if CommandLine.arguments.contains("--held") {
+        let all = HeldPlatform.load()
+        if all.isEmpty { print("건너뛴 플랫폼이 없습니다") }
+        for h in all {
+            let name = URL(fileURLWithPath: h.path).lastPathComponent
+            print("⏭  \(name) · \(h.platform) — 앞 버전 v\(h.blocking) 심사를 기다립니다" + (h.attempts > 0 ? " (이어 내기 \(h.attempts)번 시도)" : ""))
+        }
+        exit(0)
+    }
     // 플랫폼별 스토어 버전 상태: DeployBar --versions 앱이름
     // "새 버전을 만들 수 없음(409)" 처럼 한 플랫폼만 막힐 때, 그 플랫폼의 버전이 지금 어떤 상태인지 본다.
     if let i = CommandLine.arguments.firstIndex(of: "--versions") {

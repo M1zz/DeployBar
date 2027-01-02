@@ -147,7 +147,15 @@ extension Store {
         } else {
             await refreshApp(app.path, fresh: true, pull: false)
         }
-        guard let st = onePlatform ?? statuses.first(where: { $0.path == app.path }) else {
+        // Xcode 설정 읽기는 맥이 바쁘면 한 번씩 실패한다 — 한 번 더 읽어 본다
+        var direct = onePlatform
+        if (onePlatform ?? statuses.first(where: { $0.path == app.path }))?.state == .error {
+            Self.enterPlatform(app, only)
+            AppRepo.clearCache(app.path)
+            direct = await Status.of(app, fresh: true, sync: nil)
+            Self.leavePlatform(app, only)
+        }
+        guard let st = direct ?? statuses.first(where: { $0.path == app.path }) else {
             return replyRemote(id, "rejected", "\(app.name) 상태를 읽지 못했습니다")
         }
         // 위에서 기다리는 사이 다른 요청이 먼저 시작했을 수 있다 — 같은 앱 배포 두 개가 겹쳐 돌았다(2026-12-26)
@@ -157,7 +165,17 @@ extension Store {
         if finishing[app.path] != nil {
             return replyRemote(id, "rejected", "\(app.name) 은 앞 배포의 심사 제출을 마무리하는 중입니다 — 끝난 뒤 다시")
         }
+        // 읽지 못한 앱을 '준비됨' 으로 말하지 않는다 — 점검 항목이 비어 "0가지 모두 준비됨" 이라며 거절했다 (2027-01-02)
+        if st.state == .error {
+            return replyRemote(id, "rejected", "\(st.name) 상태를 읽지 못했습니다: \(st.error ?? "이유 모름") — 잠시 뒤 다시")
+        }
         if lane == .appstore {
+            // 플랫폼 하나를 내라고 했는데 그 앞 버전이 심사 중이면 적어 두었다가 끝나면 낸다
+            if st.inReview, let only, bump == nil {
+                hold(app, [(only, st.reviewVersion ?? "?")])
+                return replyRemote(id, "rejected",
+                    "\(st.name) · \(only.rawValue) v\(st.reviewVersion ?? "?") 이 \(st.reviewLabel ?? "심사 중") 입니다 — 적어 두었다가 심사가 끝나면 이어서 냅니다 (`--held` 로 봅니다)")
+            }
             if st.inReview {
                 return replyRemote(id, "rejected",
                     "\(st.name) v\(st.reviewVersion ?? "?") 는 \(st.reviewLabel ?? "심사 중") 입니다 — 지금 올리면 그 심사가 취소됩니다. 급하면 창에서 [심사 취소하고 다시 배포]")

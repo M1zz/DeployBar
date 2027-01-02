@@ -38,6 +38,7 @@
 		5AE46D691EE910833D80EAD5 /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38597888E635324CD29D2333 /* MenuBarPanel.swift */; };
 		5BE97B29E7094B091E5BC608 /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBB6479E21A3BE2BCC8DA4CE /* Notifier.swift */; };
 		66342B21D45D2D032AF851BD /* AppCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE808863D0A36BAA4A1D7F9 /* AppCard.swift */; };
+		6FE7EBB869E1704CEDFB6897 /* Store+Held.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B8F8BEFEAF9A836B6331F5 /* Store+Held.swift */; };
 		72111E611219448617778907 /* GitInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A374A6AA5C657BDAE55BFDA7 /* GitInfo.swift */; };
 		7EAEEF7C6B8714A6D27C6EBD /* AppRepo.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDBF5BD1DAEF52D3A9F51A47 /* AppRepo.swift */; };
 		8121DFBF37A0473044A52A77 /* ASCClient+Previews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26056B26D4307AF6DA11C1AF /* ASCClient+Previews.swift */; };
@@ -82,6 +83,7 @@
 		ED3BDBBD571E0856E798D08D /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28399DAC3FBD06AB97D825B /* LogView.swift */; };
 		F4F11B73B3D7A9B5364404FF /* ASCClient+Creative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CBDB885BE302FA5EFA62B08 /* ASCClient+Creative.swift */; };
 		F582D48D2BDC9F84C3DA5ADD /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20B29C4108A3C3EACA4C831 /* Models.swift */; };
+		F9030E4E33B8ED578C7A707A /* HeldPlatforms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BF385BE12FA39F0CF3B6775 /* HeldPlatforms.swift */; };
 		FC178E1F7E1D1CE28E752B88 /* ReadinessChecklist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4FC0E414301AA4BBB5C5E2 /* ReadinessChecklist.swift */; };
 		FD6742723D35E3A20487AD5D /* DeployProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF611CBBA4B443D645B90B0 /* DeployProgress.swift */; };
 /* End PBXBuildFile section */
@@ -125,6 +127,7 @@
 		60C26F6C4BB01A612A7E9DF5 /* Store+Publish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Publish.swift"; sourceTree = "<group>"; };
 		65085709851C24489FF05934 /* StoreWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreWriter.swift; sourceTree = "<group>"; };
 		6817E153578A4E00168F8A72 /* AppFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFilter.swift; sourceTree = "<group>"; };
+		70B8F8BEFEAF9A836B6331F5 /* Store+Held.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store+Held.swift"; sourceTree = "<group>"; };
 		7C45C322FB31451E294A39FB /* Scaffold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scaffold.swift; sourceTree = "<group>"; };
 		7D3E5F85FD64836F461F8CE1 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7E4FC0E414301AA4BBB5C5E2 /* ReadinessChecklist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadinessChecklist.swift; sourceTree = "<group>"; };
@@ -132,6 +135,7 @@
 		88832858FCD6E9B821A392A6 /* Nomination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nomination.swift; sourceTree = "<group>"; };
 		88BC5421454848BF453EAA81 /* Deployer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deployer.swift; sourceTree = "<group>"; };
 		8A6CEAE91CDA8B637FFC2162 /* CLI+Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+Core.swift"; sourceTree = "<group>"; };
+		8BF385BE12FA39F0CF3B6775 /* HeldPlatforms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeldPlatforms.swift; sourceTree = "<group>"; };
 		94ADA66E9AA49ABBB4B4CD21 /* CLI+Preversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+Preversion.swift"; sourceTree = "<group>"; };
 		A130C16F42F9D7314E0C0D80 /* CLI+PrimaryLocale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CLI+PrimaryLocale.swift"; sourceTree = "<group>"; };
 		A374A6AA5C657BDAE55BFDA7 /* GitInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitInfo.swift; sourceTree = "<group>"; };
@@ -215,6 +219,7 @@
 				5225FCAE223BB17548EEBD8D /* Store.swift */,
 				3A81893B64F9BF7E01870AEE /* Store+Deploy.swift */,
 				E9D778E45E4B8A99C150CA81 /* Store+Fix.swift */,
+				70B8F8BEFEAF9A836B6331F5 /* Store+Held.swift */,
 				60C26F6C4BB01A612A7E9DF5 /* Store+Publish.swift */,
 				C56DBFC16FAA54399A3E620E /* Store+ReleaseNotes.swift */,
 				29DFDF16764DC73D25168464 /* Store+Remote.swift */,
@@ -247,6 +252,7 @@
 				600E94DA6AEECFBF701B79B7 /* DevHandoff.swift */,
 				A374A6AA5C657BDAE55BFDA7 /* GitInfo.swift */,
 				0715E9C60F3E726E17B41401 /* GitSync.swift */,
+				8BF385BE12FA39F0CF3B6775 /* HeldPlatforms.swift */,
 				3EBBC501FF88B330887E3DD0 /* Locales.swift */,
 				4AB262BB2814990ED93B6B9B /* Localization.swift */,
 				F20B29C4108A3C3EACA4C831 /* Models.swift */,
@@ -410,6 +416,7 @@
 				72111E611219448617778907 /* GitInfo.swift in Sources */,
 				BE11CA6F59E2DED6F0882052 /* GitSync.swift in Sources */,
 				1AC8E331711B872E3219C61B /* GuideView.swift in Sources */,
+				F9030E4E33B8ED578C7A707A /* HeldPlatforms.swift in Sources */,
 				07056F64EDD79B538C159BA3 /* Locales.swift in Sources */,
 				DC93BC612F98D0BBE5EFDAEF /* Localization.swift in Sources */,
 				ED3BDBBD571E0856E798D08D /* LogView.swift in Sources */,
@@ -435,6 +442,7 @@
 				AB8666BDB17FBBE8229F42BB /* StatusChange.swift in Sources */,
 				E63A44AAF7FDFC88436B0DAE /* Store+Deploy.swift in Sources */,
 				409E6BAAF6DAC213841D3621 /* Store+Fix.swift in Sources */,
+				6FE7EBB869E1704CEDFB6897 /* Store+Held.swift in Sources */,
 				4CE266D403217B857476CB09 /* Store+Publish.swift in Sources */,
 				47BC0F1E84D79021B9086CD2 /* Store+ReleaseNotes.swift in Sources */,
 				0B893C7E74E2C6C6006C73CD /* Store+Remote.swift in Sources */,
